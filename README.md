@@ -37,7 +37,7 @@ The editor fills most of the screen, with a shell below it. Alt+? opens shortcut
 
 Codex uses your installed CLI, account, and approval settings. If the CLI is unavailable, run `mise run codex` to install the pinned version, then open it with Alt+7 or `ide app codex`. Use `codex login` in a shell if needed.
 
-Use Alt+P to search the current project's mise tasks and applicable global tasks. The picker shows task descriptions and a detail preview. Select a task and enter its arguments or press Enter to run it without arguments. Esc cancels selection. Ctrl+D cancels the argument prompt.
+Use Alt+P to search the current project's mise tasks, configured monorepo tasks, and applicable global tasks. The picker shows task descriptions and a detail preview. Select a task and enter its arguments or press Enter to run it without arguments. Esc cancels selection. Ctrl+D cancels the argument prompt.
 
 ```sh
 ide task build

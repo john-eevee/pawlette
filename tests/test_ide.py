@@ -40,8 +40,8 @@ import json, os, sys
 if sys.argv[1] == 'exec':
     with open(os.environ['CALLS'], 'a') as log:
         print(json.dumps([os.getcwd(), *sys.argv[1:]]), file=log)
-if sys.argv[1:] == ['tasks', 'ls', '--json']:
-    print('[]')
+if sys.argv[1:] == ['tasks', 'ls', '--all', '--json']:
+    print(os.environ.get('IDE_TEST_TASKS', '[]'))
 else:
     print('test mise')
 """)
@@ -57,7 +57,7 @@ else:
 
     def invoke(self, *args, expected=0, executable="bin/ide"):
         result = subprocess.run([str(ROOT / executable), *map(str, args)], env=self.env,
-                                cwd=self.home, text=True, capture_output=True)
+                                cwd=self.home, text=True, input="\n", capture_output=True)
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return result.stdout + result.stderr
 
@@ -175,6 +175,14 @@ print(rows[int(index)], end='')
         self.env["ZELLIJ_SESSION_NAME"] = self.session()
         self.invoke("_application", "codex")
         self.assertEqual(self.calls()[-1], [str(self.project), "exec", "--", "codex"])
+
+    def test_task_picker_selects_qualified_monorepo_task(self):
+        name = "//tenants/demo:app:development"
+        self.env["IDE_TEST_TASKS"] = json.dumps([{"name": name, "description": "Run demo"}])
+        self.stub("fzf", "import sys\nprint(sys.stdin.readline(), end='')")
+        self.env["ZELLIJ_SESSION_NAME"] = "ide-example"
+        self.invoke("tasks")
+        self.assertEqual(self.calls()[-1][-2:], ["_task", name])
 
     def test_no_tasks_and_optional_tool(self):
         self.assertIn("No mise tasks", self.invoke("tasks"))

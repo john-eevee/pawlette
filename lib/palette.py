@@ -45,7 +45,7 @@ def select(rows, prompt, *, cwd=None, preview=None, pastel=False, runs=False):
 
 
 def discover(root):
-    return json.loads(call([require("mise"), "tasks", "ls", "--json"],
+    return json.loads(call([require("mise"), "tasks", "ls", "--all", "--json"],
                            cwd=root, capture=True).stdout)
 
 
