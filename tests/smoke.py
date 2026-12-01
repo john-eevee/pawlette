@@ -1,0 +1,250 @@
+"""Exercise the pinned tools in a real Linux pseudoterminal."""
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
+from pathlib import Path
+import pty
+import sqlite3
+import struct
+import subprocess
+import tempfile
+import termios
+import fcntl
+import threading
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def wait_for(probe, label):
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        result = probe()
+        if result:
+            return result
+        time.sleep(0.15)
+    raise AssertionError(f"Timed out waiting for {label}")
+
+
+def check_extra_clients(env, tools, base):
+    sqlit = tools["sqlit"]
+    db = base / "example.sqlite"
+    with sqlite3.connect(db) as connection:
+        connection.execute("CREATE TABLE example(value)")
+        connection.execute("INSERT INTO example VALUES (42)")
+    subprocess.run([sqlit, "connections", "add", "sqlite", "--name", "Example",
+                    "--file-path", db], env=env, check=True, timeout=15)
+    response = subprocess.check_output([sqlit, "query", "-c", "Example", "-q",
+                    "SELECT value FROM example", "--format", "json"], env=env, timeout=15)
+    assert json.loads(response) == [{"value": 42}]
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"terminal-ide-response")
+
+        def log_message(self, *_args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            response = subprocess.check_output([tools["atac"], "try", "--url",
+                        f"http://127.0.0.1:{server.server_port}/"], env=env, timeout=15)
+            assert b"terminal-ide-response" in response
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix=".ide-smoke-", dir=ROOT) as directory:
+        base = Path(directory)
+        directory_fd = os.open(base, os.O_RDONLY | os.O_DIRECTORY)
+        socket_dir = f"/proc/{os.getpid()}/fd/{directory_fd}/sock"
+        home = base / "home"
+        home.mkdir()
+        env = dict(os.environ, HOME=str(home), SHELL="/bin/bash", TERM="xterm-256color",
+                   XDG_CONFIG_HOME=str(base / "config"), XDG_STATE_HOME=str(base / "state"),
+                   XDG_CACHE_HOME=str(base / "cache"), XDG_DATA_HOME=str(base / "data"),
+                   ZELLIJ_SOCKET_DIR=socket_dir, IDE_BIN_DIR=str(base / "bin"),
+                   MISE_DATA_DIR=os.environ.get("MISE_DATA_DIR", str(Path.home() / ".local/share/mise")),
+                   MISE_CEILING_PATHS=str(base), PATH=f"{base / 'bin'}:{os.environ['PATH']}")
+        for key in ("ZELLIJ", "ZELLIJ_SESSION_NAME", "ZELLIJ_CONFIG_FILE", "ZELLIJ_CONFIG_DIR", "TMUX"):
+            env.pop(key, None)
+        ide = str(base / "bin/ide")
+        extras = os.environ.get("IDE_SMOKE_EXTRAS") == "1"
+        for script in ("setup", "setup"):
+            subprocess.run([ROOT / "bin" / script], env=env, check=True)
+        if extras:
+            subprocess.run([ROOT / "bin/setup", "--extras"], env=env, check=True)
+        subprocess.run([ide, "doctor"], env=env, check=True)
+        tool_paths = json.loads((base / "state/terminal-ide/tools.json").read_text())
+        zellij = tool_paths["zellij"]
+        if extras:
+            check_extra_clients(env, tool_paths, base)
+        project = base / "first project"
+        other = base / "other project"
+        for path in (project, other):
+            path.mkdir()
+            subprocess.run(["git", "init", "--quiet", path], check=True)
+        task_config = project / "mise.toml"
+        task_config.write_text("""[env]
+IDE_SMOKE_VALUE = "project env"
+
+[tasks.build]
+description = "Exercise environment and arguments"
+run = 'printf "%s\\n" "$IDE_SMOKE_VALUE" > task-env; printf "%s\\n" "$@" > task-args'
+""")
+        subprocess.run([tool_paths["mise"], "trust", str(task_config)], cwd=project, env=env, check=True)
+
+        codex = base / "codex-fixture"
+        codex.write_text('#!/bin/sh\nprintf "%s\\n" "$IDE_SMOKE_VALUE" > codex-env\nread -r line\n')
+        codex.chmod(0o755)
+        preferences = base / "config/terminal-ide/ide.toml"
+        defaults = preferences.read_text()
+        preferences.unlink()
+        preferences.write_text(f"{defaults}\n[applications]\ncodex = {json.dumps(str(codex))}\n")
+
+        def cli(*args):
+            return subprocess.run([zellij, *args], env=env, text=True,
+                                  capture_output=True, timeout=5)
+
+        def registry():
+            return json.loads((base / "state/terminal-ide/projects.json").read_text())
+
+        def panes(session):
+            result = cli("--session", session, "action", "list-panes", "--json")
+            return json.loads(result.stdout) if result.returncode == 0 and result.stdout.strip() else []
+
+        def send(data):
+            os.write(master, data)
+
+        def output_reader(fd, output):
+            try:
+                while data := os.read(fd, 65536):
+                    output.extend(data)
+            except OSError:
+                pass
+
+        clients = []
+        output = bytearray()
+
+        def launch(*args):
+            master, slave = pty.openpty()
+            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 36, 120, 0, 0))
+            proc = subprocess.Popen(["setsid", "--ctty", ide, *args], cwd=base, env=env, stdin=slave,
+                                    stdout=slave, stderr=slave)
+            os.close(slave)
+            threading.Thread(target=output_reader, args=(master, output), daemon=True).start()
+            clients.append((master, proc))
+            return master
+
+        def pane_title(session, title):
+            return next((pane for pane in panes(session) if pane["title"] == title), None)
+
+        def show_help(session):
+            send(b"\x1b?")
+            helper = wait_for(lambda: pane_title(session, "IDE Shortcuts"), "shortcut help pane")
+            wait_for(lambda: "Terminal IDE shortcuts" in cli(
+                     "--session", session, "action", "dump-screen", "-p", str(helper["id"])).stdout,
+                     "shortcut help contents")
+            send(b"\r")
+
+        try:
+            master = launch(str(project))
+            wait_for(lambda: (base / "state/terminal-ide/projects.json").exists(), "registry")
+            first = registry()[str(project)]["workspace"]
+            wait_for(lambda: pane_title(first, "IDE Editor"), "editor")
+            wait_for(lambda: b"IDE Editor" in output or b"Fresh" in output, "client render")
+            send(b"\x1b2")
+            git = wait_for(lambda: pane_title(first, "IDE Git"), "Lazygit shortcut")
+            send(b"\x1b2")
+            time.sleep(0.6)
+            assert [p["id"] for p in panes(first) if p["title"] == "IDE Git"] == [git["id"]]
+            send(b"\x1b1")
+            time.sleep(0.3)
+            assert pane_title(first, "IDE Editor")["is_focused"]
+            send(b"\x1b2")
+            wait_for(lambda: pane_title(first, "IDE Git")["is_focused"], "reopen hidden Git pane")
+            send(b"\x1b1")
+            wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "editor focus")
+            if extras:
+                for key, title in ((b"3", "Database"), (b"4", "HTTP"), (b"5", "Files")):
+                    send(b"\x1b" + key)
+                    wait_for(lambda: pane_title(first, f"IDE {title}"), title)
+                    send(b"\x1b1")
+                    wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "editor focus")
+            send(b"\x1b7")
+            codex_pane = wait_for(lambda: pane_title(first, "IDE Codex"), "Codex shortcut")
+            wait_for(lambda: (project / "codex-env").is_file(), "Codex project environment")
+            assert (project / "codex-env").read_text().strip() == "project env"
+            send(b"\x1b1")
+            wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "editor focus from Codex")
+            send(b"\x1b7")
+            wait_for(lambda: (pane_title(first, "IDE Codex") or {}).get("is_focused"), "focus Codex")
+            assert [p["id"] for p in panes(first) if p["title"] == "IDE Codex"] == [codex_pane["id"]]
+            send(b"\r")
+            wait_for(lambda: pane_title(first, "IDE Codex") is None, "Codex pane closes")
+            show_help(first)
+            env_inside = dict(env, ZELLIJ_SESSION_NAME=first, ZELLIJ="0")
+            subprocess.run([ide, "task", "--mode", "background", "build", "two words", "--flag"],
+                           cwd=other, env=env_inside, check=True)
+            wait_for(lambda: (project / "task-args").is_file(), "background task")
+            assert (project / "task-env").read_text().strip() == "project env"
+            assert (project / "task-args").read_text().splitlines() == ["two words", "--flag"]
+            task = wait_for(lambda: next((p for p in panes(first)
+                            if p["title"] == "Task: build" and p["exited"]), None), "task exit")
+            assert task["exit_status"] == 0
+            send(b"\x1bp")
+            wait_for(lambda: b"Task >" in output and b"Exercise environment" in output, "task picker")
+            send(b"build\r")
+            wait_for(lambda: b"Task arguments" in output, "arguments prompt")
+            send(b"palette-argument\r")
+            wait_for(lambda: "palette-argument" in (project / "task-args").read_text(), "task from palette")
+            send(b"\x1bo")
+            wait_for(lambda: b"Project >" in output, "project picker")
+            send(b"Open a new directory\r")
+            wait_for(lambda: b"Directory >" in output, "directory prompt")
+            send(str(other).encode() + b"\r")
+            second = wait_for(lambda: registry().get(str(other)), "second registry entry")["workspace"]
+            wait_for(lambda: pane_title(second, "IDE Editor"), "switched project editor")
+            assert pane_title(second, "IDE Editor")["pane_cwd"] == str(other)
+            show_help(second)
+            before = len(output)
+            master = launch(str(project))
+            wait_for(lambda: len(output) > before, "attached client render")
+            assert pane_title(first, "IDE Git")["id"] == git["id"]
+            cli("--session", second, "action", "save-session").check_returncode()
+            wait_for(lambda: any(str(other) in path.read_text() and "IDE Editor" in path.read_text()
+                                 for path in base.rglob("session-layout.kdl")),
+                     "saved layout on disk")
+            cli("kill-session", second).check_returncode()
+            wait_for(lambda: any(second in line and "EXITED" in line
+                                 for line in cli("list-sessions", "--no-formatting").stdout.splitlines()),
+                     "restorable session")
+            listing = subprocess.check_output([ide, "list"], env=env, text=True)
+            assert "[restorable] other project" in listing
+            launch(str(other))
+            wait_for(lambda: pane_title(second, "IDE Editor"), "resurrected workspace")
+            print("Real PTY smoke test passed.")
+        except Exception:
+            for name in cli("list-sessions", "--short").stdout.splitlines():
+                print(name, [(p["title"], p["exit_status"]) for p in panes(name)])
+            print(repr(bytes(output[-1500:])))
+            raise
+        finally:
+            for session in cli("list-sessions", "--short").stdout.splitlines():
+                if session.startswith("ide-"):
+                    cli("kill-session", session)
+            for fd, proc in clients:
+                proc.terminate()
+                proc.wait(timeout=5)
+                os.close(fd)
+            os.close(directory_fd)
+
+
+if __name__ == "__main__":
+    main()

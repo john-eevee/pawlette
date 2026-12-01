@@ -1,0 +1,10 @@
+layout {
+    tab name="Editor" {
+        pane name="IDE Editor" command=@IDE@ focus=true {
+            args "_pane" "editor"
+        }
+        pane name="IDE Shell" command=@IDE@ size="22%" {
+            args "_pane" "terminal"
+        }
+    }
+}

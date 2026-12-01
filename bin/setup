@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+if sys.version_info < (3, 11):
+    sys.exit("setup: Python 3.11 or newer is required.")
+
+import tomllib
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+
+from common import CONFIG, LAUNCHER, MANIFEST, ROOT, atomic_write, call, read_json
+
+CORE_NAMES = {"zellij": "zellij", "fzf": "fzf", "github:sinelaw/fresh": "fresh",
+              "lazygit": "lazygit", "ripgrep": "rg", "fd": "fd", "zoxide": "zoxide",
+              "btop": "btop"}
+CORE = {CORE_NAMES[backend]: (backend, version) for backend, version in
+        tomllib.loads((ROOT / "mise.toml").read_text())["tools"].items()}
+EXTRAS = {"yazi": ("yazi", "26.9.1"), "atac": ("github:Julien-cpsn/ATAC", "0.24.0"),
+          "sqlit": ("pypi:sqlit-tui", "1.7.0"), "lazydocker": ("lazydocker", "0.25.2")}
+
+
+CODEX = {"codex": ("codex", "0.172.0")}
+
+
+def link_configuration():
+    if CONFIG.is_symlink() or (CONFIG.exists() and not CONFIG.is_dir()):
+        print(f"Keeping existing configuration at {CONFIG}")
+        return
+    for relative in ("ide.toml", "zellij/config.kdl", "zellij/minimal.kdl"):
+        source = ROOT / "config" / relative
+        target = CONFIG / relative
+        if target.parent.is_symlink():
+            print(f"Keeping existing configuration directory at {target.parent}")
+            continue
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.symlink_to(source)
+        except FileExistsError:
+            if not target.is_symlink() or target.resolve() != source:
+                print(f"Keeping existing configuration at {target}")
+
+
+def setup():
+    mise = shutil.which("mise")
+    if not mise:
+        raise RuntimeError("Install mise before running setup.")
+    profiles = {(): CORE, ("--extras",): EXTRAS, ("--codex",): CODEX}
+    args = tuple(sys.argv[1:])
+    if args not in profiles:
+        raise RuntimeError("Usage: setup [--extras | --codex]")
+    tools = profiles[args]
+    specs = {name: f"{backend}@{version}" for name, (backend, version) in tools.items()}
+    install = [mise, "install", *specs.values()]
+    if tools is EXTRAS:
+        install = [mise, "exec", "uv@0.13.10", "--", *install]
+    call(install, cwd=ROOT)
+    resolved = read_json(MANIFEST, {})
+    for name, spec in specs.items():
+        output = call([mise, "which", name, "--tool", spec], cwd=ROOT, capture=True, check=False)
+        path = Path(output.stdout.strip())
+        if output.returncode == 0 and path.is_absolute() and os.access(path, os.X_OK):
+            resolved[name] = str(path)
+        elif shutil.which(name):
+            resolved[name] = shutil.which(name)
+        else:
+            raise RuntimeError(f"Mise did not expose the {name} executable.")
+    resolved["mise"] = str(Path(mise).absolute())
+    atomic_write(MANIFEST, json.dumps(resolved, indent=2) + "\n")
+    link_configuration()
+    directory = Path(os.environ.get("IDE_BIN_DIR") or Path.home() / ".local/bin").expanduser()
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / "ide"
+    try:
+        target.symlink_to(LAUNCHER)
+    except FileExistsError:
+        if not target.is_symlink() or target.resolve() != LAUNCHER:
+            raise RuntimeError(f"{target} already exists. Set IDE_BIN_DIR to a different directory.")
+    print(f"Launcher: {target}. Add {directory} to PATH if needed.")
+
+
+try:
+    setup()
+except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+    sys.exit(f"setup: {error}")

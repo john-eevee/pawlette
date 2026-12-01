@@ -1,0 +1,15 @@
+# Commands are split into arguments using shell quoting. No shell is evaluated.
+[editor]
+command = "fresh"
+
+# [applications]
+# git = "lazygit"
+# database = "sqlit"
+# http = "atac"
+# files = "yazi"
+# containers = "lazydocker"
+# codex = "codex"
+
+# [tasks]
+# build = "build"
+# run = "dev"

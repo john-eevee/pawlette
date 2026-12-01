@@ -1,0 +1,43 @@
+min_version = "2026.11.0"
+
+[tools]
+zellij = "0.46.1"
+fzf = "0.75.0"
+"github:sinelaw/fresh" = "0.5.9"
+lazygit = "0.66.3"
+ripgrep = "16.0.0"
+fd = "10.5.2"
+zoxide = "0.10.0"
+btop = "1.4.8"
+
+[tasks.setup]
+description = "Install tools and link the ide command"
+run = "bin/setup"
+
+[tasks.doctor]
+description = "Check the IDE installation"
+run = "bin/ide doctor"
+
+[tasks.test]
+description = "Run isolated launcher tests"
+run = "python3 -m unittest discover -s tests -v"
+
+[tasks.update]
+description = "Install the versions selected by this checkout and refresh launcher paths"
+run = "bin/setup"
+
+[tasks.uninstall]
+description = "Unlink the IDE launcher"
+run = "bin/uninstall"
+
+[tasks.extras]
+description = "Install optional Yazi, ATAC, sqlit and Lazydocker integrations"
+run = "bin/setup --extras"
+
+[tasks.codex]
+description = "Install the pinned optional Codex CLI"
+run = "bin/setup --codex"
+
+[tasks.smoke]
+description = "Exercise real Zellij, mise and keyboard shortcuts in an isolated Linux PTY"
+run = "python3 tests/smoke.py"

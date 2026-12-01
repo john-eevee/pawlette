@@ -1,0 +1,42 @@
+theme "strawberry-milk"
+themes {
+    strawberry-milk {
+        fg 244 234 248
+        bg 33 27 44
+        black 26 20 35
+        red 245 151 174
+        green 174 225 199
+        yellow 249 220 165
+        blue 174 201 248
+        magenta 246 184 212
+        cyan 179 226 231
+        white 255 245 255
+        orange 248 187 167
+    }
+}
+
+pane_frames false
+layout_dir @LAYOUT_DIR@
+show_startup_tips false
+show_release_notes false
+show_setup_screen false
+session_serialization true
+serialization_interval 10
+on_force_close "detach"
+keybinds {
+    shared_except "locked" {
+        bind "Alt 1" { Run @IDE@ "app" "editor" { background true; }; }
+        bind "Alt 2" { Run @IDE@ "_shortcut" "app" "git" { floating true; close_on_exit true; }; }
+        bind "Alt 3" { Run @IDE@ "_shortcut" "app" "database" { floating true; close_on_exit true; }; }
+        bind "Alt 4" { Run @IDE@ "_shortcut" "app" "http" { floating true; close_on_exit true; }; }
+        bind "Alt 5" { Run @IDE@ "_shortcut" "app" "files" { floating true; close_on_exit true; }; }
+        bind "Alt 6" { Run @IDE@ "_shortcut" "app" "containers" { floating true; close_on_exit true; }; }
+        bind "Alt 7" { Run @IDE@ "_shortcut" "app" "codex" { floating true; close_on_exit true; }; }
+        bind "Alt p" { Run @IDE@ "_shortcut" "tasks" { floating true; close_on_exit true; }; }
+        bind "Alt o" { Run @IDE@ "_shortcut" { floating true; close_on_exit true; }; }
+        bind "Alt t" { Run @IDE@ "_shortcut" "app" "terminal" { floating true; close_on_exit true; }; }
+        bind "Alt ?" { Run @IDE@ "_shortcut" "keys" { name "IDE Shortcuts"; floating true; width "85%"; close_on_exit true; }; }
+        bind "Alt b" { Run @IDE@ "_shortcut" "task" "build" { floating true; close_on_exit true; }; }
+        bind "Alt r" { Run @IDE@ "_shortcut" "task" "run" { floating true; close_on_exit true; }; }
+    }
+}
