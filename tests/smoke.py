@@ -97,6 +97,9 @@ IDE_SMOKE_VALUE = "project env"
 [tasks.build]
 description = "Exercise environment and arguments"
 run = 'printf "%s\\n" "$IDE_SMOKE_VALUE" > task-env; printf "%s\\n" "$@" > task-args'
+
+[tasks.watch]
+run = "echo active-task-output; sleep 45"
 """)
         subprocess.run([tool_paths["mise"], "trust", str(task_config)], cwd=project, env=env, check=True)
 
@@ -198,6 +201,44 @@ run = 'printf "%s\\n" "$IDE_SMOKE_VALUE" > task-env; printf "%s\\n" "$@" > task-
             task = wait_for(lambda: next((p for p in panes(first)
                             if p["title"] == "Task: build" and p["exited"]), None), "task exit")
             assert task["exit_status"] == 0
+            # The floating panel can be opened and dismissed without closing any task pane.
+            def open_runs():
+                send(b"\x1bP")
+                panel = wait_for(lambda: pane_title(first, "IDE Task Runs"), "task runs panel")
+                wait_for(lambda: "Task runs >" in cli(
+                         "--session", first, "action", "dump-screen", "-p", str(panel["id"])).stdout,
+                         "task runs picker")
+                return panel
+
+            open_runs()
+            send(b"\x1b")
+            wait_for(lambda: pane_title(first, "IDE Task Runs") is None, "task panel closes")
+            assert any(item["id"] == task["id"] for item in panes(first))
+
+            (project / "task-args").write_text("waiting for rerun")
+            open_runs()
+            send(b"build")
+            send(b"\x12")
+            wait_for(lambda: (project / "task-args").read_text().splitlines() == ["two words", "--flag"],
+                     "task reruns with original arguments")
+            wait_for(lambda: pane_title(first, "IDE Task Runs") is None, "rerun panel closes")
+            subprocess.run([ide, "task", "watch"], cwd=project, env=env_inside, check=True)
+            watch = wait_for(lambda: pane_title(first, "Task: watch"), "running watch task")
+            send(b"\x1b1")
+            wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "hide the task")
+            panel = open_runs()
+            send(b"watch")
+            wait_for(lambda: "active-task-output" in cli(
+                     "--session", first, "action", "dump-screen", "-p", str(panel["id"])).stdout,
+                     "running task log preview")
+            send(b"\x1b")
+            wait_for(lambda: pane_title(first, "IDE Task Runs") is None, "dismiss running task panel")
+            assert not pane_title(first, "Task: watch")["exited"]
+
+            open_runs()
+            send(b"watch\r")
+            wait_for(lambda: pane_title(first, "Task: watch")["is_focused"], "focus the hidden task")
+            assert pane_title(first, "Task: watch")["id"] == watch["id"]
             send(b"\x1bp")
             wait_for(lambda: b"Task >" in output and b"Exercise environment" in output, "task picker")
             send(b"build\r")

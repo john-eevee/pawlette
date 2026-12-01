@@ -9,6 +9,7 @@
 | Alt+5 | Open or focus the file manager |
 | Alt+6 | Open or focus the container client |
 | Alt+7 | Open or focus Codex in the project root |
+| Alt+Shift+P | Browse task runs and preview output |
 | Alt+P | Pick a mise task |
 | Alt+O | Pick or open a project |
 | Alt+T | Open a floating shell |

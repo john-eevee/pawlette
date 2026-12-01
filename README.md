@@ -49,6 +49,8 @@ ide tasks --mode background
 
 The default task pane floats. A split stays visible beside your work, and background mode opens a split without taking focus. Zellij keeps task output and exit status until you close the pane. Outside Zellij, tasks run in the current terminal. Use the project's normal mise configuration, and follow mise's trust prompts when opening unfamiliar projects. [Mise task discovery](https://mise.jdx.dev/tasks/task-discovery.html) · [Mise task arguments](https://mise.jdx.dev/tasks/task-arguments)
 
+Press Alt+Shift+P, or run `ide runs` in a workspace, to filter its task panes and preview their recent output. Enter focuses the selected pane. Ctrl+R reruns a finished task with its original arguments. Esc closes the panel while tasks continue running. In a focused task pane, press Ctrl+S, then s to search the full retained scrollback. Use n and p to jump between matches.
+
 ## Development and verification
 
 Run `mise run test` for isolated launcher tests and `mise run smoke` for the Linux pseudoterminal test with real Zellij and mise. The smoke test needs `setsid` and Linux procfs to keep test sockets isolated. Use `IDE_SMOKE_EXTRAS=1 mise run smoke` to include optional client checks with temporary SQLite and loopback HTTP fixtures. Linux x86-64 is the verified platform. Other Unix platforms depend on upstream binary availability and equivalent terminal behavior.

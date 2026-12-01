@@ -12,7 +12,7 @@ if sys.version_info < (3, 11):
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 from common import CONFIG, IDEError, LAUNCHER, ROOT, STATE, atomic_write, call, require, tool_environment, tool_path
-from palette import conventional, display, execute, pick, tasks
+from palette import conventional, display, execute, pick, task_runs, tasks
 from preferences import APPLICATIONS, preferences
 from projects import REGISTRY, project_path, projects, register, update
 from workspace import action, inside, open_app, open_workspace, project_root, sessions, template, zellij
@@ -22,7 +22,7 @@ Alt+1  Editor       Alt+2  Git          Alt+3  Database
 Alt+4  HTTP         Alt+5  Files        Alt+6  Containers
 Alt+P  Tasks        Alt+O  Projects     Alt+T  Floating terminal
 Alt+B  Build        Alt+R  Run          Alt+?  This help
-Alt+7  Codex
+Alt+7  Codex        Alt+Shift+P  Task runs
 
 Ctrl+G  Toggle Zellij's locked mode
 Ctrl+P  Pane mode (x closes the focused pane)
@@ -48,7 +48,7 @@ def welcome():
     if not sys.stdin.isatty() and not entries:
         print("No IDE projects yet. Open a directory with ide <directory>.")
         return
-    choice = pick([*labels, "Open a new directory…"], "✿ Project > ", project_picker=True)
+    choice = pick([*labels, "Open a new directory…"], "✿ Project > ", pastel=True)
     if choice is None:
         return
     if choice < len(entries):
@@ -155,7 +155,7 @@ def doctor():
 
 def help_text():
     print("""usage: ide [directory]
-       ide list | doctor | keys
+       ide list | doctor | keys | runs
        ide remove <project>
        ide rename <project> <name>
        ide app {editor,git,database,http,files,containers,codex,terminal}
@@ -186,6 +186,8 @@ def main(args, *, shortcut=False):
             input("Press Enter to close.")
     elif name == "app" and len(rest) == 1 and rest[0] in (*APPLICATIONS, "editor", "terminal"):
         open_app(rest[0])
+    elif name == "runs" and not rest:
+        task_runs(interactive=shortcut and sys.stdin.isatty())
     elif name == "edit":
         paths = [str(Path(path).absolute()) for path in rest]
         return application("editor", paths)

@@ -32,6 +32,7 @@ keybinds {
         bind "Alt 5" { Run @IDE@ "_shortcut" "app" "files" { floating true; close_on_exit true; }; }
         bind "Alt 6" { Run @IDE@ "_shortcut" "app" "containers" { floating true; close_on_exit true; }; }
         bind "Alt 7" { Run @IDE@ "_shortcut" "app" "codex" { floating true; close_on_exit true; }; }
+        bind "Alt Shift p" { Run @IDE@ "_shortcut" "runs" { name "IDE Task Runs"; floating true; width "90%"; close_on_exit true; }; }
         bind "Alt p" { Run @IDE@ "_shortcut" "tasks" { floating true; close_on_exit true; }; }
         bind "Alt o" { Run @IDE@ "_shortcut" { floating true; close_on_exit true; }; }
         bind "Alt t" { Run @IDE@ "_shortcut" "app" "terminal" { floating true; close_on_exit true; }; }

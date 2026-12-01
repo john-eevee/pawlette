@@ -30,7 +30,7 @@ if args == ['--version']:
 if args[0] == 'list-sessions':
     print(os.environ['IDE_TEST_SESSIONS'])
 if args[:2] == ['action', 'list-panes']:
-    print('[{"id": 7, "title": "IDE Git", "is_plugin": false}]')
+    print(os.environ.get("IDE_TEST_PANES", '[{"id": 7, "title": "IDE Git", "is_plugin": false}]'))
 """)
         self.stub("fzf", "import sys\nif '--version' in sys.argv: print('test version')\nelse: raise SystemExit(130)")
         for name in ("fresh", "lazygit", "rg", "fd", "zoxide", "btop"):
@@ -135,6 +135,38 @@ print(rows[1], end='')
         self.env["ZELLIJ_SESSION_NAME"] = self.session()
         self.invoke("app", "git")
         self.assertEqual(self.calls()[-1][3:], ["action", "focus-pane-id", "terminal_7"])
+
+    def test_task_runs_focus_rerun_and_cancel(self):
+        self.env["ZELLIJ_SESSION_NAME"] = "ide-example"
+        self.env["IDE_TEST_PANES"] = json.dumps([
+            {"id": 7, "title": "IDE Git", "is_plugin": False},
+            {"id": 8, "title": "Task: build", "is_plugin": False, "exited": True, "exit_status": 1},
+            {"id": 9, "title": "Task: dev", "is_plugin": False, "exited": False},
+        ])
+        self.stub("fzf", """
+import os, sys
+rows = sys.stdin.readlines()
+assert len(rows) == 2 and "Running" in rows[0] and "Failed" in rows[1]
+assert "dump-screen" in " ".join(sys.argv)
+key, index = os.environ['IDE_TEST_PICK'].split(':')
+if key == "cancel":
+    raise SystemExit(130)
+print(key)
+print(rows[int(index)], end='')
+""")
+        for selection, expected in (
+            (":0", [["focus-pane-id", "terminal_9"]]),
+            ("ctrl-r:1", [["focus-pane-id", "terminal_8"], ["list-panes", "--json"], ["send-keys", "--pane-id", "terminal_8", "Enter"]]),
+            ("ctrl-r:0", []),
+            ("cancel:0", []),
+        ):
+            with self.subTest(selection=selection):
+                self.env["IDE_TEST_PICK"] = selection
+                before = len(self.calls()) if self.log.exists() else 0
+                output = self.invoke("runs")
+                if selection == "ctrl-r:0":
+                    self.assertIn("already running", output)
+                self.assertEqual([call[4:] for call in self.calls()[before + 1:]], expected)
 
     def test_codex_uses_project_environment(self):
         self.invoke(self.project)
