@@ -105,6 +105,8 @@ else:
 import sys
 if '--pointer=♥' not in sys.argv or not any(arg.startswith('--color=') for arg in sys.argv):
     raise SystemExit(3)
+if sys.argv[sys.argv.index('--prompt') + 1] != '✿ Pawlette Project > ':
+    raise SystemExit(3)
 rows = sys.stdin.readlines()
 print(rows[1], end='')
 """)
@@ -177,10 +179,10 @@ print(rows[int(index)], end='')
     def test_no_tasks_and_optional_tool(self):
         self.assertIn("No mise tasks", self.invoke("tasks"))
         self.assertIn("No mise task named", self.invoke("task", "lint", expected=1))
-        config = self.home / "config/terminal-ide/ide.toml"
+        config = self.home / "config/pawlette/ide.toml"
         config.parent.mkdir(parents=True)
-        config.write_text('[applications]\nhttp = "terminal-ide-test-missing-http"\n')
-        self.assertIn("terminal-ide-test-missing-http (optional): missing", self.invoke("doctor"))
+        config.write_text('[applications]\nhttp = "pawlette-test-missing-http"\n')
+        self.assertIn("pawlette-test-missing-http (optional): missing", self.invoke("doctor"))
 
     def test_fresh_is_the_default_editor(self):
         self.invoke("edit")
@@ -189,7 +191,7 @@ print(rows[int(index)], end='')
     def test_editor_preference_preserves_arguments_and_project_cwd(self):
         self.invoke(self.project)
         self.env["ZELLIJ_SESSION_NAME"] = self.session()
-        config = self.home / "config/terminal-ide/ide.toml"
+        config = self.home / "config/pawlette/ide.toml"
         config.parent.mkdir(parents=True)
         config.write_text('[editor]\ncommand = "nvim"\n')
         file = self.project / "file with spaces"
@@ -208,12 +210,12 @@ print(rows[int(index)], end='')
         self.invoke(executable="bin/setup")
         self.invoke(executable="bin/setup")
         for relative in ("ide.toml", "zellij/config.kdl", "zellij/minimal.kdl"):
-            target = self.home / "config/terminal-ide" / relative
+            target = self.home / "config/pawlette" / relative
             self.assertTrue(target.is_symlink(), target)
             self.assertEqual(target.resolve(), ROOT / "config" / relative)
 
     def test_setup_preserves_existing_zellij_override(self):
-        override = self.home / "config/terminal-ide/zellij/config.kdl"
+        override = self.home / "config/pawlette/zellij/config.kdl"
         override.parent.mkdir(parents=True)
         override.write_text('pane_frames true\n')
         self.invoke(executable="bin/setup")
@@ -222,7 +224,7 @@ print(rows[int(index)], end='')
         self.assertTrue(override.with_name("minimal.kdl").is_symlink())
 
     def test_repeated_install_preserves_config(self):
-        config = self.home / "config/terminal-ide/ide.toml"
+        config = self.home / "config/pawlette/ide.toml"
         config.parent.mkdir(parents=True)
         config.write_text('[editor]\ncommand = "nvim -u NONE"\n')
         self.invoke(executable="bin/setup")

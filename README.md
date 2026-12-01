@@ -1,14 +1,14 @@
-# Terminal IDE
+# Pawlette
 
-Open a project with `ide`. Zellij keeps each project in its own session, mise supplies project tools and tasks, and your editor and terminal applications run in independent panes.
+Pawlette brings your editor, tasks, and terminal tools together. Open a project with `ide`. Zellij keeps each project in its own session, mise supplies project tools and tasks, and your editor and terminal applications run in independent panes.
 
 ## Install
 
 Use Linux, Python 3.11+, Git and [mise](https://mise.jdx.dev/installing-mise.html) 2026.11.0 or newer. Clone this repository and keep the checkout at a stable path, since the installer links the launcher to it.
 
 ```sh
-git clone <repository-url> terminal-ide
-cd terminal-ide
+git clone <repository-url> pawlette
+cd pawlette
 mise install
 mise run setup
 ide ~/projects/my-project

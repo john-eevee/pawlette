@@ -42,7 +42,7 @@ def check_extra_clients(env, tools, base):
         def do_GET(self):
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(b"terminal-ide-response")
+            self.wfile.write(b"pawlette-response")
 
         def log_message(self, *_args):
             pass
@@ -53,7 +53,7 @@ def check_extra_clients(env, tools, base):
         try:
             response = subprocess.check_output([tools["atac"], "try", "--url",
                         f"http://127.0.0.1:{server.server_port}/"], env=env, timeout=15)
-            assert b"terminal-ide-response" in response
+            assert b"pawlette-response" in response
         finally:
             server.shutdown()
             thread.join()
@@ -81,7 +81,7 @@ def main():
         if extras:
             subprocess.run([ROOT / "bin/setup", "--extras"], env=env, check=True)
         subprocess.run([ide, "doctor"], env=env, check=True)
-        tool_paths = json.loads((base / "state/terminal-ide/tools.json").read_text())
+        tool_paths = json.loads((base / "state/pawlette/tools.json").read_text())
         zellij = tool_paths["zellij"]
         if extras:
             check_extra_clients(env, tool_paths, base)
@@ -106,7 +106,7 @@ run = "echo active-task-output; sleep 45"
         codex = base / "codex-fixture"
         codex.write_text('#!/bin/sh\nprintf "%s\\n" "$IDE_SMOKE_VALUE" > codex-env\nread -r line\n')
         codex.chmod(0o755)
-        preferences = base / "config/terminal-ide/ide.toml"
+        preferences = base / "config/pawlette/ide.toml"
         defaults = preferences.read_text()
         preferences.unlink()
         preferences.write_text(f"{defaults}\n[applications]\ncodex = {json.dumps(str(codex))}\n")
@@ -116,7 +116,7 @@ run = "echo active-task-output; sleep 45"
                                   capture_output=True, timeout=5)
 
         def registry():
-            return json.loads((base / "state/terminal-ide/projects.json").read_text())
+            return json.loads((base / "state/pawlette/projects.json").read_text())
 
         def panes(session):
             result = cli("--session", session, "action", "list-panes", "--json")
@@ -151,14 +151,14 @@ run = "echo active-task-output; sleep 45"
         def show_help(session):
             send(b"\x1b?")
             helper = wait_for(lambda: pane_title(session, "IDE Shortcuts"), "shortcut help pane")
-            wait_for(lambda: "Terminal IDE shortcuts" in cli(
+            wait_for(lambda: "Pawlette shortcuts" in cli(
                      "--session", session, "action", "dump-screen", "-p", str(helper["id"])).stdout,
                      "shortcut help contents")
             send(b"\r")
 
         try:
             master = launch(str(project))
-            wait_for(lambda: (base / "state/terminal-ide/projects.json").exists(), "registry")
+            wait_for(lambda: (base / "state/pawlette/projects.json").exists(), "registry")
             first = registry()[str(project)]["workspace"]
             wait_for(lambda: pane_title(first, "IDE Editor"), "editor")
             wait_for(lambda: b"IDE Editor" in output or b"Fresh" in output, "client render")
@@ -246,7 +246,7 @@ run = "echo active-task-output; sleep 45"
             send(b"palette-argument\r")
             wait_for(lambda: "palette-argument" in (project / "task-args").read_text(), "task from palette")
             send(b"\x1bo")
-            wait_for(lambda: b"Project >" in output, "project picker")
+            wait_for(lambda: b"Pawlette Project >" in output, "project picker")
             send(b"Open a new directory\r")
             wait_for(lambda: b"Directory >" in output, "directory prompt")
             send(str(other).encode() + b"\r")

@@ -9,12 +9,12 @@ ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER = ROOT / "bin/ide"
 
 
-def xdg(variable, fallback):
-    return Path(os.environ.get(variable) or Path.home() / fallback)
+def pawlette_directory(variable, fallback):
+    return Path(os.environ.get(variable) or Path.home() / fallback) / "pawlette"
 
 
-CONFIG = xdg("XDG_CONFIG_HOME", ".config") / "terminal-ide"
-STATE = xdg("XDG_STATE_HOME", ".local/state") / "terminal-ide"
+CONFIG = pawlette_directory("XDG_CONFIG_HOME", ".config")
+STATE = pawlette_directory("XDG_STATE_HOME", ".local/state")
 MANIFEST = STATE / "tools.json"
 
 
