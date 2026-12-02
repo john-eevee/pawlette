@@ -24,6 +24,13 @@ session_serialization true
 serialization_interval 10
 on_force_close "detach"
 keybinds {
+    unbind "Ctrl p"
+    pane {
+        bind "Alt m" { SwitchToMode "Normal"; }
+    }
+    shared_except "pane" "locked" {
+        bind "Alt m" { SwitchToMode "Pane"; }
+    }
     shared_except "locked" {
         bind "Alt 1" { Run @IDE@ "app" "editor" { background true; }; }
         bind "Alt 2" { Run @IDE@ "_shortcut" "app" "git" { floating true; close_on_exit true; }; }
@@ -36,7 +43,7 @@ keybinds {
         bind "Alt p" { Run @IDE@ "_shortcut" "tasks" { floating true; close_on_exit true; }; }
         bind "Alt o" { Run @IDE@ "_shortcut" { floating true; close_on_exit true; }; }
         bind "Alt t" { Run @IDE@ "_shortcut" "app" "terminal" { floating true; close_on_exit true; }; }
-        bind "Alt ?" { Run @IDE@ "_shortcut" "keys" { name "IDE Shortcuts"; floating true; width "85%"; close_on_exit true; }; }
+        bind "Alt ?" { Run @IDE@ "_shortcut" "keys" { name "IDE Shortcuts"; floating true; width "85%"; height "80%"; close_on_exit true; }; }
         bind "Alt b" { Run @IDE@ "_shortcut" "task" "build" { floating true; close_on_exit true; }; }
         bind "Alt r" { Run @IDE@ "_shortcut" "task" "run" { floating true; close_on_exit true; }; }
     }

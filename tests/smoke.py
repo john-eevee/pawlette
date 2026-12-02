@@ -151,7 +151,7 @@ run = "echo active-task-output; sleep 45"
         def show_help(session):
             send(b"\x1b?")
             helper = wait_for(lambda: pane_title(session, "IDE Shortcuts"), "shortcut help pane")
-            wait_for(lambda: "Pawlette shortcuts" in cli(
+            wait_for(lambda: "Alt+M   Panes" in cli(
                      "--session", session, "action", "dump-screen", "-p", str(helper["id"])).stdout,
                      "shortcut help contents")
             send(b"\r")
@@ -162,6 +162,20 @@ run = "echo active-task-output; sleep 45"
             first = registry()[str(project)]["workspace"]
             wait_for(lambda: pane_title(first, "IDE Editor"), "editor")
             wait_for(lambda: b"IDE Editor" in output or b"Fresh" in output, "client render")
+            editor = pane_title(first, "IDE Editor")
+            def editor_screen():
+                return cli("--session", first, "action", "dump-screen", "-p", str(editor["id"])).stdout
+
+            wait_for(lambda: "Palette: Ctrl+P" in editor_screen(), "Fresh keyboard hints")
+            if "SECURITY WARNING" in editor_screen():
+                send(b"\r")
+                wait_for(lambda: "SECURITY WARNING" not in editor_screen(), "keep Fresh restricted")
+            send(b"\x10")
+            send(b"pawlette-check")
+            wait_for(lambda: any(line.startswith(">") and "pawlette-check" in line
+                                 for line in editor_screen().splitlines()), "Ctrl+P opens the Fresh palette")
+            send(b"\x1b")
+            wait_for(lambda: "pawlette-check" not in editor_screen(), "close Fresh command palette")
             send(b"\x1b2")
             git = wait_for(lambda: pane_title(first, "IDE Git"), "Lazygit shortcut")
             send(b"\x1b2")
@@ -170,8 +184,8 @@ run = "echo active-task-output; sleep 45"
             send(b"\x1b1")
             time.sleep(0.3)
             assert pane_title(first, "IDE Editor")["is_focused"]
-            send(b"\x1b2")
-            wait_for(lambda: pane_title(first, "IDE Git")["is_focused"], "reopen hidden Git pane")
+            send(b"\x1bmw")
+            wait_for(lambda: pane_title(first, "IDE Git")["is_focused"], "Alt+M w reopens hidden Git pane")
             send(b"\x1b1")
             wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "editor focus")
             if extras:

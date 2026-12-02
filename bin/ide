@@ -24,10 +24,17 @@ Alt+P  Tasks        Alt+O  Projects     Alt+T  Floating terminal
 Alt+B  Build        Alt+R  Run          Alt+?  This help
 Alt+7  Codex        Alt+Shift+P  Task runs
 
-Ctrl+G  Toggle Zellij's locked mode
-Ctrl+P  Pane mode (x closes the focused pane)
-Ctrl+O  Session mode (d detaches, w opens Zellij's session manager)
-Esc     Cancel a picker
+Zellij shortcuts in Pawlette
+Ctrl+G  Toggle locked mode (pass keys through to the app)
+Alt+M   Panes: arrows focus, d/r split down/right, n/a open tiled/floating
+        w toggles floating panes, f toggles fullscreen, x closes
+Ctrl+T  Tabs: arrows switch, n opens, r renames, x closes
+Ctrl+N  Resize: arrows move borders, +/- grow or shrink
+Ctrl+H  Move: arrows move the focused pane
+Ctrl+O  Sessions: d detaches, w opens the manager, Tab switches back
+Ctrl+S  Scroll: s starts a search, e opens scrollback in an editor
+        Enter accepts the query, n/p jump, Ctrl+C returns to live output
+Esc     Cancel a picker or leave most Zellij modes
 """
 
 
