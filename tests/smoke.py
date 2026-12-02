@@ -82,6 +82,39 @@ def main():
             subprocess.run([ROOT / "bin/setup", "--extras"], env=env, check=True)
         subprocess.run([ide, "doctor"], env=env, check=True)
         tool_paths = json.loads((base / "state/pawlette/tools.json").read_text())
+        check_editor = base / "check-editor.lua"
+        check_editor.write_text("""
+local root = vim.uv.cwd() .. "/nested Dart project"
+local ok, err = pcall(function()
+    assert(vim.lsp.is_enabled("dartls"), "Dart LSP should be enabled when mise is available")
+    local original = vim.lsp.rpc.start
+    local started
+    vim.lsp.rpc.start = function(cmd, _, opts)
+        started = vim.deep_equal(cmd, {
+            "mise", "x", "-C", root, "--", "dart", "language-server", "--protocol=lsp",
+        }) and opts.cwd == root
+    end
+    vim.lsp.config.dartls.cmd({}, { root_dir = root })
+    vim.lsp.rpc.start = original
+    assert(started, "Dart LSP must resolve the SDK at its project root")
+
+    assert(type(vim.fn.maparg("<Space>fy", "n", false, true).callback) == "function",
+           "Missing in-editor Yazi shortcut")
+
+    local pick = require("mini.pick")
+    for key, name in pairs({ c = "commands", k = "keymaps", r = "registers", p = "registry" }) do
+        assert(type(pick.registry[name]) == "function", "Missing picker: " .. name)
+        assert(type(vim.fn.maparg("<Space>p" .. key, "n", false, true).callback) == "function",
+               "Missing picker shortcut: " .. name)
+    end
+end)
+if not ok then
+    print(err)
+    vim.cmd.cquit()
+end
+""")
+        subprocess.run([tool_paths["nvim"], "--headless", "-c", f"luafile {check_editor}", "-c", "qa!"],
+                       env=dict(env, NVIM_APPNAME="pawlette/nvim"), check=True, timeout=60)
         zellij = tool_paths["zellij"]
         if extras:
             check_extra_clients(env, tool_paths, base)
@@ -90,6 +123,11 @@ def main():
         for path in (project, other):
             path.mkdir()
             subprocess.run(["git", "init", "--quiet", path], check=True)
+        if extras:
+            browse = project / "browse"
+            browse.mkdir()
+            (browse / "a.txt").write_text("First file\n")
+            (browse / "b.txt").write_text("Opened from Yazi in the same Neovim pane\n")
         task_config = project / "mise.toml"
         task_config.write_text("""[env]
 IDE_SMOKE_VALUE = "project env"
@@ -149,9 +187,12 @@ run = "echo active-task-output; sleep 45"
             return next((pane for pane in panes(session) if pane["title"] == title), None)
 
         def show_help(session):
-            send(b"\x1b?")
+            start = len(output)
+            send(b"\x02")
+            wait_for(lambda: b"NORMAL" in output[start:], "leader corner hint")
+            send(b"?")
             helper = wait_for(lambda: pane_title(session, "IDE Shortcuts"), "shortcut help pane")
-            wait_for(lambda: "Alt+M   Panes" in cli(
+            wait_for(lambda: "m   Pane mode" in cli(
                      "--session", session, "action", "dump-screen", "-p", str(helper["id"])).stdout,
                      "shortcut help contents")
             send(b"\r")
@@ -161,46 +202,74 @@ run = "echo active-task-output; sleep 45"
             wait_for(lambda: (base / "state/pawlette/projects.json").exists(), "registry")
             first = registry()[str(project)]["workspace"]
             wait_for(lambda: pane_title(first, "IDE Editor"), "editor")
-            wait_for(lambda: b"IDE Editor" in output or b"Fresh" in output, "client render")
             editor = pane_title(first, "IDE Editor")
             def editor_screen():
                 return cli("--session", first, "action", "dump-screen", "-p", str(editor["id"])).stdout
 
-            wait_for(lambda: "Palette: Ctrl+P" in editor_screen(), "Fresh keyboard hints")
-            if "SECURITY WARNING" in editor_screen():
-                send(b"\r")
-                wait_for(lambda: "SECURITY WARNING" not in editor_screen(), "keep Fresh restricted")
-            send(b"\x10")
-            send(b"pawlette-check")
-            wait_for(lambda: any(line.startswith(">") and "pawlette-check" in line
-                                 for line in editor_screen().splitlines()), "Ctrl+P opens the Fresh palette")
+            wait_for(lambda: "NVIM" in editor_screen() or "[No Name]" in editor_screen(), "Neovim startup")
+            start = len(output)
+            send(b"\x02m")
+            wait_for(lambda: b"PANE" in output[start:], "pane mode before selecting shell")
+            send(b"\x1b[B")
+            wait_for(lambda: pane_title(first, "IDE Shell")["is_focused"], "shell focus")
+            cli("--session", first, "action", "switch-mode", "locked").check_returncode()
+            shell = pane_title(first, "IDE Shell")
+            cli("--session", first, "action", "write-chars", "-p", str(shell["id"]), "ide .\r").check_returncode()
+            wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "ide . returns to the project editor")
+            send(b":echo $NVIM_APPNAME\r")
+            wait_for(lambda: "pawlette/nvim" in editor_screen(), "Pawlette Neovim profile")
+            send(b" ff")
+            wait_for(lambda: "mise.toml" in editor_screen(), "Neovim file picker")
             send(b"\x1b")
-            wait_for(lambda: "pawlette-check" not in editor_screen(), "close Fresh command palette")
-            send(b"\x1b2")
+            wait_for(lambda: "mise.toml" not in editor_screen(), "close Neovim file picker")
+            if extras:
+                send(b":edit browse/a.txt\r")
+                wait_for(lambda: "First file" in editor_screen(), "open Yazi fixture")
+                start = len(output)
+                send(b" fy")
+
+                def yazi_ready():
+                    nonlocal start
+                    if "b.txt" in editor_screen():
+                        return True
+                    prompt = output.find(b"Press ENTER", start)
+                    if prompt >= 0:
+                        start = prompt + len(b"Press ENTER")
+                        send(b"\r")
+                    return False
+
+                wait_for(yazi_ready, "Yazi opens in Neovim")
+                send(b"j\r")
+                wait_for(lambda: "Opened from Yazi in the same Neovim pane" in editor_screen(),
+                         "Yazi opens the selected file in the existing Neovim pane")
+            send(b"\x022")
             git = wait_for(lambda: pane_title(first, "IDE Git"), "Lazygit shortcut")
-            send(b"\x1b2")
+            send(b"\x022")
             time.sleep(0.6)
             assert [p["id"] for p in panes(first) if p["title"] == "IDE Git"] == [git["id"]]
-            send(b"\x1b1")
+            send(b"\x021")
             time.sleep(0.3)
             assert pane_title(first, "IDE Editor")["is_focused"]
-            send(b"\x1bmw")
-            wait_for(lambda: pane_title(first, "IDE Git")["is_focused"], "Alt+M w reopens hidden Git pane")
-            send(b"\x1b1")
+            start = len(output)
+            send(b"\x02m")
+            wait_for(lambda: b"PANE" in output[start:], "pane mode corner hint")
+            send(b"w")
+            wait_for(lambda: pane_title(first, "IDE Git")["is_focused"], "leader m w reopens hidden Git pane")
+            send(b"\x021")
             wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "editor focus")
             if extras:
                 for key, title in ((b"3", "Database"), (b"4", "HTTP"), (b"5", "Files")):
-                    send(b"\x1b" + key)
+                    send(b"\x02" + key)
                     wait_for(lambda: pane_title(first, f"IDE {title}"), title)
-                    send(b"\x1b1")
+                    send(b"\x021")
                     wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "editor focus")
-            send(b"\x1b7")
+            send(b"\x027")
             codex_pane = wait_for(lambda: pane_title(first, "IDE Codex"), "Codex shortcut")
             wait_for(lambda: (project / "codex-env").is_file(), "Codex project environment")
             assert (project / "codex-env").read_text().strip() == "project env"
-            send(b"\x1b1")
+            send(b"\x021")
             wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "editor focus from Codex")
-            send(b"\x1b7")
+            send(b"\x027")
             wait_for(lambda: (pane_title(first, "IDE Codex") or {}).get("is_focused"), "focus Codex")
             assert [p["id"] for p in panes(first) if p["title"] == "IDE Codex"] == [codex_pane["id"]]
             send(b"\r")
@@ -217,7 +286,7 @@ run = "echo active-task-output; sleep 45"
             assert task["exit_status"] == 0
             # The floating panel can be opened and dismissed without closing any task pane.
             def open_runs():
-                send(b"\x1bP")
+                send(b"\x02P")
                 panel = wait_for(lambda: pane_title(first, "IDE Task Runs"), "task runs panel")
                 wait_for(lambda: "Task runs >" in cli(
                          "--session", first, "action", "dump-screen", "-p", str(panel["id"])).stdout,
@@ -238,7 +307,7 @@ run = "echo active-task-output; sleep 45"
             wait_for(lambda: pane_title(first, "IDE Task Runs") is None, "rerun panel closes")
             subprocess.run([ide, "task", "watch"], cwd=project, env=env_inside, check=True)
             watch = wait_for(lambda: pane_title(first, "Task: watch"), "running watch task")
-            send(b"\x1b1")
+            send(b"\x021")
             wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "hide the task")
             panel = open_runs()
             send(b"watch")
@@ -253,13 +322,13 @@ run = "echo active-task-output; sleep 45"
             send(b"watch\r")
             wait_for(lambda: pane_title(first, "Task: watch")["is_focused"], "focus the hidden task")
             assert pane_title(first, "Task: watch")["id"] == watch["id"]
-            send(b"\x1bp")
+            send(b"\x02p")
             wait_for(lambda: b"Task >" in output and b"Exercise environment" in output, "task picker")
             send(b"build\r")
             wait_for(lambda: b"Task arguments" in output, "arguments prompt")
             send(b"palette-argument\r")
             wait_for(lambda: "palette-argument" in (project / "task-args").read_text(), "task from palette")
-            send(b"\x1bo")
+            send(b"\x02o")
             wait_for(lambda: b"Pawlette Project >" in output, "project picker")
             send(b"Open a new directory\r")
             wait_for(lambda: b"Directory >" in output, "directory prompt")
@@ -282,8 +351,17 @@ run = "echo active-task-output; sleep 45"
                      "restorable session")
             listing = subprocess.check_output([ide, "list"], env=env, text=True)
             assert "[restorable] other project" in listing
-            launch(str(other))
+            master = launch(str(other))
             wait_for(lambda: pane_title(second, "IDE Editor"), "resurrected workspace")
+            start = len(output)
+            send(b"\x02")
+            wait_for(lambda: b"NORMAL" in output[start:], "leader hint in restored workspace")
+            send(b"Tn")
+            wait_for(lambda: any(p["tab_position"] == 1 and p["is_focused"] and not p["is_plugin"]
+                                 for p in panes(second)), "new shell tab")
+            start = len(output)
+            send(b"\x02")
+            wait_for(lambda: b"NORMAL" in output[start:], "leader hint in new tab")
             print("Real PTY smoke test passed.")
         except Exception:
             for name in cli("list-sessions", "--short").stdout.splitlines():

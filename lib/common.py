@@ -8,7 +8,6 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER = ROOT / "bin/ide"
 
-
 def pawlette_directory(variable, fallback):
     return Path(os.environ.get(variable) or Path.home() / fallback) / "pawlette"
 

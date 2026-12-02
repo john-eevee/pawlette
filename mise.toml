@@ -3,7 +3,10 @@ min_version = "2026.11.0"
 [tools]
 zellij = "0.46.1"
 fzf = "0.75.0"
-"github:sinelaw/fresh" = "0.5.9"
+"aqua:neovim/neovim" = "0.12.6"
+node = "24.19.0"
+"npm:@vtsls/language-server" = "0.3.0"
+tree-sitter = "0.26.9"
 lazygit = "0.66.3"
 ripgrep = "16.0.0"
 fd = "10.5.2"
@@ -41,3 +44,7 @@ run = "bin/setup --codex"
 [tasks.smoke]
 description = "Exercise real Zellij, mise and keyboard shortcuts in an isolated Linux PTY"
 run = "python3 tests/smoke.py"
+
+[tasks.parsers]
+description = "Install Tree-sitter parsers in the Pawlette Neovim profile"
+run = '''NVIM_APPNAME=pawlette/nvim nvim --headless -c 'lua local ok, err = pcall(vim.cmd.PawletteInstallParsers); if not ok then print(err); vim.cmd.cquit() end' -c qa'''

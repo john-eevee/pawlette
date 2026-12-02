@@ -33,11 +33,13 @@ if args[:2] == ['action', 'list-panes']:
     print(os.environ.get("IDE_TEST_PANES", '[{"id": 7, "title": "IDE Git", "is_plugin": false}]'))
 """)
         self.stub("fzf", "import sys\nif '--version' in sys.argv: print('test version')\nelse: raise SystemExit(130)")
-        for name in ("fresh", "lazygit", "rg", "fd", "zoxide", "btop"):
+        for name in ("nvim", "node", "vtsls", "tree-sitter", "lazygit", "rg", "fd", "zoxide", "btop"):
             self.stub(name, "print('test version')")
         self.stub("mise", """
 import json, os, sys
 if sys.argv[1] == 'exec':
+    if os.environ.get("IDE_TEST_NVIM_PROFILE") and os.environ.get("NVIM_APPNAME") != "pawlette/nvim":
+        raise SystemExit("Missing Pawlette Neovim profile")
     with open(os.environ['CALLS'], 'a') as log:
         print(json.dumps([os.getcwd(), *sys.argv[1:]]), file=log)
 if sys.argv[1:] == ['tasks', 'ls', '--all', '--json']:
@@ -120,9 +122,11 @@ print(rows[1], end='')
         self.assertEqual(action[1:3], ["action", "switch-session"])
         self.assertEqual(action[action.index("--cwd") + 1], str(self.project))
         self.env["ZELLIJ_SESSION_NAME"] = action[3]
-        before = len(self.calls())
+        self.env["IDE_TEST_PANES"] = json.dumps([
+            {"id": 4, "title": "IDE Editor", "is_plugin": False},
+        ])
         self.invoke(self.project)
-        self.assertEqual(len(self.calls()), before)
+        self.assertEqual(self.calls()[-1][3:], ["action", "focus-pane-id", "terminal_4"])
 
     def test_restorable_session(self):
         self.invoke(self.project)
@@ -192,9 +196,10 @@ print(rows[int(index)], end='')
         config.write_text('[applications]\nhttp = "pawlette-test-missing-http"\n')
         self.assertIn("pawlette-test-missing-http (optional): missing", self.invoke("doctor"))
 
-    def test_fresh_is_the_default_editor(self):
+    def test_default_editor_uses_pawlette_neovim_profile(self):
+        self.env["IDE_TEST_NVIM_PROFILE"] = "1"
         self.invoke("edit")
-        self.assertEqual(self.calls()[-1], [str(self.home), "exec", "--", "fresh"])
+        self.assertEqual(self.calls()[-1], [str(self.home), "exec", "--", "nvim"])
 
     def test_editor_preference_preserves_arguments_and_project_cwd(self):
         self.invoke(self.project)
@@ -217,7 +222,7 @@ print(rows[int(index)], end='')
     def test_setup_links_configuration_to_checkout(self):
         self.invoke(executable="bin/setup")
         self.invoke(executable="bin/setup")
-        for relative in ("ide.toml", "zellij/config.kdl", "zellij/minimal.kdl"):
+        for relative in ("ide.toml", "zellij/config.kdl", "zellij/minimal.kdl", "nvim/init.lua"):
             target = self.home / "config/pawlette" / relative
             self.assertTrue(target.is_symlink(), target)
             self.assertEqual(target.resolve(), ROOT / "config" / relative)

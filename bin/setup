@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 from common import CONFIG, LAUNCHER, MANIFEST, ROOT, atomic_write, call, read_json
 
-CORE_NAMES = {"zellij": "zellij", "fzf": "fzf", "github:sinelaw/fresh": "fresh",
+CORE_NAMES = {"zellij": "zellij", "fzf": "fzf", "aqua:neovim/neovim": "nvim",
+              "node": "node", "npm:@vtsls/language-server": "vtsls", "tree-sitter": "tree-sitter",
               "lazygit": "lazygit", "ripgrep": "rg", "fd": "fd", "zoxide": "zoxide",
               "btop": "btop"}
 CORE = {CORE_NAMES[backend]: (backend, version) for backend, version in
@@ -31,7 +32,7 @@ def link_configuration():
     if CONFIG.is_symlink() or (CONFIG.exists() and not CONFIG.is_dir()):
         print(f"Keeping existing configuration at {CONFIG}")
         return
-    for relative in ("ide.toml", "zellij/config.kdl", "zellij/minimal.kdl"):
+    for relative in ("ide.toml", "zellij/config.kdl", "zellij/minimal.kdl", "nvim/init.lua"):
         source = ROOT / "config" / relative
         target = CONFIG / relative
         if target.parent.is_symlink():

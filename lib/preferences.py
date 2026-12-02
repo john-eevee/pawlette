@@ -26,7 +26,7 @@ def preferences(root):
         raise IDEError("Project preferences must be a table.")
     merged = {}
     for section, defaults in (
-        ("editor", {"command": "fresh"}),
+        ("editor", {"command": "nvim"}),
         ("applications", APPLICATIONS),
         ("tasks", {name: name for name in CONVENTIONS}),
     ):

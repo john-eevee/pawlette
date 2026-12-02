@@ -2,6 +2,17 @@
 
 lockfile_version = 4
 
+[[tools."aqua:neovim/neovim"]]
+version = "0.12.6"
+backend = "aqua:neovim/neovim"
+specifiers = ["0.12.6"]
+
+[tools."aqua:neovim/neovim"."platforms.linux-x64"]
+checksum = "sha256:474430d53e6264f6d6dd18db42d6dc9df3a1b56ca9e88a325bbf860e1a811d87"
+checksum_source = "mise-versions"
+url = "https://github.com/neovim/neovim/releases/download/v0.12.6/nvim-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/neovim/neovim/releases/assets/625399155"
+
 [[tools.btop]]
 version = "1.4.8"
 backend = "aqua:aristocratos/btop"
@@ -35,17 +46,6 @@ checksum_source = "mise-versions"
 url = "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_amd64.tar.gz"
 url_api = "https://api.github.com/repos/junegunn/fzf/releases/assets/720590794"
 
-[[tools."github:sinelaw/fresh"]]
-version = "0.5.9"
-backend = "github:sinelaw/fresh"
-specifiers = ["0.5.9"]
-
-[tools."github:sinelaw/fresh"."platforms.linux-x64"]
-checksum = "sha256:b3ef8fd6629f194210d8864232c743a06e10c945635aaa5e830ae277825b34b8"
-url = "https://github.com/sinelaw/fresh/releases/download/v0.5.9/fresh-editor-x86_64-unknown-linux-gnu.tar.xz"
-url_api = "https://api.github.com/repos/sinelaw/fresh/releases/assets/756677576"
-provenance = "github-attestations"
-
 [[tools.lazygit]]
 version = "0.66.3"
 backend = "aqua:jesseduffield/lazygit"
@@ -57,6 +57,24 @@ checksum_source = "mise-versions"
 url = "https://github.com/jesseduffield/lazygit/releases/download/v0.66.3/lazygit_0.66.3_linux_x86_64.tar.gz"
 url_api = "https://api.github.com/repos/jesseduffield/lazygit/releases/assets/722268995"
 
+[[tools.node]]
+version = "24.19.0"
+backend = "core:node"
+specifiers = ["24.19.0"]
+
+[tools.node."platforms.linux-x64"]
+checksum = "sha256:f625d97cd707df4ff96254916fbc5ff014f09c09effe5a1e0ca8f6d41a8789d4"
+url = "https://nodejs.org/dist/v24.19.0/node-v24.19.0-linux-x64.tar.gz"
+
+[[tools."npm:@vtsls/language-server"]]
+version = "0.3.0"
+aube = { path = ".mise/locks/npm-vtsls-language-server/0.3.0", digest = "sha256:ae97ed983f803adf957b7b78a9b92c734169004049c262e29da49ffb757701e4" }
+backend = "npm:@vtsls/language-server"
+specifiers = ["0.3.0"]
+
+[tools."npm:@vtsls/language-server".provenance]
+repository = "github.com/yioneko/vtsls"
+
 [[tools.ripgrep]]
 version = "16.0.0"
 backend = "aqua:BurntSushi/ripgrep"
@@ -67,6 +85,17 @@ checksum = "sha256:165451eaf35f977c0bd6cff1fb93e4fcce0ebd87e90a4b5e976507baf50f4
 checksum_source = "mise-versions"
 url = "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-gnu.tar.gz"
 url_api = "https://api.github.com/repos/BurntSushi/ripgrep/releases/assets/780739448"
+
+[[tools.tree-sitter]]
+version = "0.26.9"
+backend = "aqua:tree-sitter/tree-sitter"
+specifiers = ["0.26.9"]
+
+[tools.tree-sitter."platforms.linux-x64"]
+checksum = "sha256:9ce82137caa65864e7ca8b869fd391cef88c9bd2a01c4371b9c4dd26c2585efb"
+url = "https://github.com/tree-sitter/tree-sitter/releases/download/v0.26.9/tree-sitter-linux-x64.gz"
+url_api = "https://api.github.com/repos/tree-sitter/tree-sitter/releases/assets/424408712"
+provenance = "github-attestations"
 
 [[tools.zellij]]
 version = "0.46.1"

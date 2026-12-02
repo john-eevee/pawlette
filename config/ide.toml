@@ -1,6 +1,6 @@
 # Commands are split into arguments using shell quoting. No shell is evaluated.
 [editor]
-command = "fresh"
+command = "nvim"
 
 # [applications]
 # git = "lazygit"

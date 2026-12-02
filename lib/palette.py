@@ -110,7 +110,7 @@ def task_runs(*, interactive=False):
             label, rank = "Running", 0
         runs.append((rank, int(item["id"]), display(item["title"][6:]), label))
     if not runs:
-        print("No task panes in this workspace. Press Alt+P to run a task.")
+        print("No task panes in this workspace. Press Ctrl+B, then p to run a task.")
         if interactive:
             input("Press Enter to close.")
         return

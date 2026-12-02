@@ -18,23 +18,24 @@ from projects import REGISTRY, project_path, projects, register, update
 from workspace import action, inside, open_app, open_workspace, project_root, sessions, template, zellij
 
 KEYS = """Pawlette shortcuts
-Alt+1  Editor       Alt+2  Git          Alt+3  Database
-Alt+4  HTTP         Alt+5  Files        Alt+6  Containers
-Alt+P  Tasks        Alt+O  Projects     Alt+T  Floating terminal
-Alt+B  Build        Alt+R  Run          Alt+?  This help
-Alt+7  Codex        Alt+Shift+P  Task runs
+Press Ctrl+B, then one of these keys.
 
-Zellij shortcuts in Pawlette
-Ctrl+G  Toggle locked mode (pass keys through to the app)
-Alt+M   Panes: arrows focus, d/r split down/right, n/a open tiled/floating
-        w toggles floating panes, f toggles fullscreen, x closes
-Ctrl+T  Tabs: arrows switch, n opens, r renames, x closes
-Ctrl+N  Resize: arrows move borders, +/- grow or shrink
-Ctrl+H  Move: arrows move the focused pane
-Ctrl+O  Sessions: d detaches, w opens the manager, Tab switches back
-Ctrl+S  Scroll: s starts a search, e opens scrollback in an editor
-        Enter accepts the query, n/p jump, Ctrl+C returns to live output
-Esc     Cancel a picker or leave most Zellij modes
+1 Editor       2 Git          3 Database      4 HTTP
+5 Files        6 Containers   7 Codex
+p Tasks        P Task runs    o Projects      t Floating shell
+b Build        r Run          ? This help     d Detach
+
+Zellij modes after Ctrl+B
+m   Pane mode: arrows focus, d/r split, n/a open tiled/floating
+    w toggles floating panes, f toggles fullscreen, x closes
+T   Tabs: arrows switch, n opens, r renames, x closes
+N   Resize: arrows or +/-
+M   Move: arrows move the focused pane
+O   Sessions: d detaches, w opens the manager, i opens the session card
+s   Scroll: s starts a search, e opens scrollback in an editor
+    Enter accepts the query, n/p jump, Ctrl+C returns to live output
+
+Esc leaves a mode. Ctrl+B twice sends Ctrl+B to the focused app.
 """
 
 
@@ -90,6 +91,11 @@ def application(name, args=(), *, pane_command=None):
     else:
         command = [*settings["applications"][name], *args]
     env = tool_environment()
+    if name == "editor" and Path(command[0]).name == "nvim":
+        env["NVIM_APPNAME"] = "pawlette/nvim"
+        yazi = tool_path("yazi")
+        if yazi:
+            env["PAWLETTE_YAZI_BIN_DIR"] = str(Path(yazi).parent)
     if name == "files":
         env["EDITOR"] = env["VISUAL"] = "ide edit"
         env["PATH"] = str(ROOT / "bin") + os.pathsep + env["PATH"]

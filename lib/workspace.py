@@ -53,6 +53,7 @@ def template(name):
 def open_workspace(project):
     session, root = project["workspace"], project["path"]
     if inside() == session:
+        open_app("editor")
         return
     known = sessions()
     config = STATE / "zellij.kdl"

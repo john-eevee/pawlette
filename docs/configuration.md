@@ -4,7 +4,7 @@ The checkout’s `config/` directory holds the editable IDE preferences, Zellij 
 
 ```toml
 [editor]
-command = "fresh"
+command = "nvim"
 
 [tasks]
 run = "dev"
@@ -14,11 +14,32 @@ database = "sqlit --connection Example"
 http = "atac --directory requests"
 ```
 
-Fresh is the default and is installed through mise. To use Neovim, install it, make `nvim` available on PATH, and set `[editor].command` to `"nvim"`. Any terminal editor that accepts paths as positional arguments can be used. The initial editor opens in the project's directory. `ide edit path/to/file` launches your selected editor with the file. Yazi's default editor opener calls `ide edit` through `EDITOR`. A custom Yazi opener can use its own command. [Fresh installation and usage](https://github.com/sinelaw/fresh)
+Pawlette starts Neovim with `NVIM_APPNAME=pawlette/nvim`, so it uses the profile linked from `config/nvim/init.lua`. Your regular `nvim` session still uses its own profile. Set `[editor].command` to another terminal editor to use that editor instead. `ide edit path/to/file` opens a file with the selected editor, including when Yazi’s default opener calls it.
+
+### Neovim
+
+Run `mise run parsers` after setup. This installs the TypeScript, TSX, JavaScript, Rust, TOML, Dart, and YAML parsers for the Pawlette profile. Parser installation needs a C compiler and network access.
+
+| Keys | Action |
+| --- | --- |
+| Space, f, f | Find files |
+| Space, f, g | Search project contents |
+| Space, f, y | Browse with Yazi |
+| Space, b, b | Switch buffers |
+| Space, p, c | Find Neovim commands |
+| Space, p, k | Find keymaps |
+| Space, p, r | Browse registers |
+| Space, p, p | Browse and launch available pickers |
+| Space, l | Show language actions |
+| g, d | Go to definition when a language server is attached |
+
+Run `mise run extras` to install Yazi. The Neovim shortcut opens a floating browser at the current file. If Neovim asks you to acknowledge plugin installation messages on the first launch, press Enter to continue. Press Enter on a file to open it in the same Neovim session.
+
+Neovim uses vtsls for TypeScript and JavaScript. It prefers the workspace TypeScript SDK when available and includes a fallback. For Rust, install the component in the project’s active toolchain with `rustup component add rust-analyzer`. Neovim starts Dart analysis with `mise x -C <Dart project root> -- dart language-server --protocol=lsp`. Mise resolves the Flutter or Dart SDK from that directory’s configuration, even when Neovim is open at a monorepo root. Keep running Flutter tenant and flavor tasks from Pawlette’s mise picker.
 
 Project override keys are canonical paths and live in the same user-owned configuration. Supported application keys are `git`, `database`, `http`, `files`, `containers`, and `codex`. Supported conventional task keys are `build`, `run`, `dev`, `test`, `check`, `format`, and `lint`. A project can supply any task names through mise. Use the palette for tasks beyond the conventions.
 
-Set `[applications].codex` to change the launch command. For example, use `codex resume --last` if you want newly opened panes to resume the latest conversation for the current project. Alt+7 focuses an existing pane while it is open. [Codex CLI commands](https://developers.openai.com/codex/cli/reference/)
+Set `[applications].codex` to change the launch command. For example, use `codex resume --last` if you want newly opened panes to resume the latest conversation for the current project. Ctrl+B, then 7 focuses an existing pane while it is open. [Codex CLI commands](https://developers.openai.com/codex/cli/reference/)
 
 The default ATAC command uses a project-local `.atac/` directory when present, and ATAC's normal default otherwise. ATAC supports collection and environment files. Keep secret values out of versioned files. Save database connections through sqlit and use a connection name in the project override. sqlit uses the OS keyring for credentials where available, and adapters can require additional drivers. [ATAC](https://github.com/Julien-cpsn/ATAC) · [sqlit](https://github.com/Maxteabag/sqlit)
 
