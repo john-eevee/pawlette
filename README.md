@@ -1,58 +1,74 @@
 # Pawlette
 
-Pawlette brings your editor, tasks, and terminal tools together. Open a project with `ide`. Zellij keeps each project in its own session, mise supplies project tools and tasks, and your editor and terminal applications run in independent panes.
+A Strawberry Milk terminal workspace for your editor, project tasks, and everyday tools. Run `ide .` to open the current project in a Zellij session with Fresh and a shell. Run `ide` on its own to pick up a recent project.
 
-## Install
+## Quick start
 
-Use Linux, Python 3.11+, Git and [mise](https://mise.jdx.dev/installing-mise.html) 2026.11.0 or newer. Clone this repository and keep the checkout at a stable path, since the installer links the launcher to it.
+Use Python 3.11+, Git, and mise 2026.11.0 or newer. The pinned toolchain and terminal smoke tests have been verified on Linux x86-64. [Install mise](https://mise.jdx.dev/installing-mise.html)
 
 ```sh
-git clone <repository-url> pawlette
+git clone https://github.com/john-eevee/pawlette.git
 cd pawlette
 mise install
 mise run setup
 ide ~/projects/my-project
 ```
 
-If your shell cannot find `ide`, add the absolute launcher directory printed by setup (normally `~/.local/bin`) to your shell's PATH. Use `IDE_BIN_DIR=/absolute/path` to choose a different directory. If mise asks you to trust this repository, inspect its configuration and run `mise trust` here before retrying.
+If mise asks you to trust the checkout, review `mise.toml`, then run `mise trust` here and retry. Setup links `ide` into `~/.local/bin` by default. If your shell can’t find it, add that directory to `PATH`. To choose another directory, run setup with `IDE_BIN_DIR=/absolute/path`. Keep the checkout at a stable path because the launcher and configuration link back to it.
 
-Setup symlinks the editable files in `config/` into the IDE’s XDG config directory and preserves files already there. See [configuration](docs/configuration.md) for migrating a previously copied file.
+The base install includes Zellij, Fresh, Lazygit, fzf, ripgrep, fd, zoxide, and btop. Add optional panes from the Pawlette checkout.
 
-The base install includes Zellij, Fresh, Lazygit, fzf, ripgrep, fd, zoxide and btop. For database, HTTP, file and container panes, also run `mise run extras`. It installs sqlit, ATAC, Yazi and Lazydocker. Docker is needed only for managing Docker containers.
+| Install | Opens |
+| --- | --- |
+| `mise run extras` | sqlit, ATAC, Yazi, and Lazydocker with Alt+3 through Alt+6 |
+| `mise run codex` | The pinned Codex CLI with Alt+7, using your account and approval settings. Pawlette can also use an existing CLI. |
 
-Run `ide doctor` from any directory or `mise run doctor` from the checkout. The bundled lockfile records the Linux x86-64 downloads and checksums. After updating the checkout, run `mise run update` to install its selected core versions and refresh their paths. Repeat `mise run extras` for optional versions. `mise run uninstall` unlinks the launcher owned by this checkout. Keep the checkout available if you still need to use or resurrect its sessions.
+Docker is only needed for the Lazydocker pane. For Codex authentication, run `codex login` in a shell.
 
-## Projects
+## Inside a workspace
 
-- `ide .` or `ide /path/to/project` opens or resumes a workspace.
-- `ide` opens a fuzzy picker ordered by most recently opened. Choose **Open a new directory…** to register another project. It accepts an absolute path, a path relative to the launch directory, or a path starting with `~`.
-- `ide list` shows full paths and workspace status. Identical directory names get distinct sessions.
-- `ide rename <project> <name>` changes the display name. `ide remove <project>` forgets the registry entry. Either command accepts a path, an unambiguous display name, or the Zellij session name. To register a moved project, remove its old path and open the new one.
+| Shortcut | Action |
+| --- | --- |
+| **Alt+1** | Return to Fresh and hide floating panes |
+| **Alt+2** | Open Lazygit |
+| **Alt+P** | Pick a mise task |
+| **Alt+Shift+P** | Find a running or finished task and preview its output |
+| **Alt+O** | Switch projects |
+| **Alt+T** | Open a floating shell |
+| **Alt+?** | Show all shortcuts |
 
-Use Alt+O to switch from inside the workspace or Ctrl+O then d to detach. Zellij can reconnect to a running session after the terminal closes. Its resurrection restores saved pane structure when available and can prompt before restarting commands. Running processes and unsaved editor buffers depend on the Zellij server and editor respectively. [Zellij session resurrection](https://zellij.dev/documentation/session-resurrection.html)
+The first time you open a directory, Pawlette adds it to the recent-project picker. Use `ide list` to see saved paths and session status. Use `ide rename <project> <name>` to change a display name or `ide remove <project>` to forget a registry entry. Both commands accept a path, an unambiguous display name, or the Zellij session name.
 
-## Workspace
+Press **Ctrl+O**, then **d** to detach and leave the session running. Open the project again with `ide` to reattach. Zellij can also restore saved pane structure and may ask before restarting commands. [Full shortcut list](docs/shortcuts.md) · [Zellij session resurrection](https://zellij.dev/documentation/session-resurrection.html)
 
-The editor fills most of the screen, with a shell below it. Alt+? opens shortcut help. Alt+2 through Alt+6 open Git, database, HTTP, files and containers. Alt+7 opens Codex. Alt+T opens another shell. See [all shortcuts](docs/shortcuts.md) and [configuration examples](docs/configuration.md).
+## Run tasks and find their logs
 
-Codex uses your installed CLI, account, and approval settings. If the CLI is unavailable, run `mise run codex` to install the pinned version, then open it with Alt+7 or `ide app codex`. Use `codex login` in a shell if needed.
+1. Press **Alt+P**, choose a task from the project’s mise configuration, and enter its arguments if needed. Configured monorepo tasks and applicable global tasks appear in the same picker.
+2. Press **Alt+1** to return to the editor while a floating task keeps running.
+3. Press **Alt+Shift+P** to preview available task logs. **Enter** jumps to the pane, **Ctrl+R** reruns a finished task with the same arguments, and **Esc** closes the picker.
+4. In a task pane, press **Ctrl+S**, then **s** to search the retained output. Type your query, press **Enter**, and use **n** or **p** to jump between matches.
 
-Use Alt+P to search the current project's mise tasks, configured monorepo tasks, and applicable global tasks. The picker shows task descriptions and a detail preview. Select a task and enter its arguments or press Enter to run it without arguments. Esc cancels selection. Ctrl+D cancels the argument prompt.
+Use `ide task` when you know the task name. The default pane floats. Use `split` to keep output visible or `background` to open a split without moving focus. Outside Zellij, tasks run in the current terminal.
 
 ```sh
-ide task build
 ide task --mode split test
 ide task --mode background dev
 ide task run --port 8080
-ide tasks --mode background
+ide task '//apps/frontend:build'
 ```
 
-The default task pane floats. A split stays visible beside your work, and background mode opens a split without taking focus. Zellij keeps task output and exit status until you close the pane. Outside Zellij, tasks run in the current terminal. Use the project's normal mise configuration, and follow mise's trust prompts when opening unfamiliar projects. [Mise task discovery](https://mise.jdx.dev/tasks/task-discovery.html) · [Mise task arguments](https://mise.jdx.dev/tasks/task-arguments)
+These examples use task names and arguments supplied by the project. For a monorepo, configure its child task roots in mise. [Task arguments](https://mise.jdx.dev/tasks/task-arguments) · [Monorepo tasks](https://mise.jdx.dev/tasks/monorepo.html)
 
-Press Alt+Shift+P, or run `ide runs` in a workspace, to filter its task panes and preview their recent output. Enter focuses the selected pane. Ctrl+R reruns a finished task with its original arguments. Esc closes the panel while tasks continue running. In a focused task pane, press Ctrl+S, then s to search the full retained scrollback. Use n and p to jump between matches.
+## Configure and maintain Pawlette
 
-## Development and verification
+Edit the files in `config/` to change the editor, app commands, layout, or theme. Setup links those files into Pawlette’s XDG config directory and preserves existing files. [Configuration guide](docs/configuration.md) · [Tool choices](docs/tool-choices.md)
 
-Run `mise run test` for isolated launcher tests and `mise run smoke` for the Linux pseudoterminal test with real Zellij and mise. The smoke test needs `setsid` and Linux procfs to keep test sockets isolated. Use `IDE_SMOKE_EXTRAS=1 mise run smoke` to include optional client checks with temporary SQLite and loopback HTTP fixtures. Linux x86-64 is the verified platform. Other Unix platforms depend on upstream binary availability and equivalent terminal behavior.
+| Command | What it does |
+| --- | --- |
+| `ide doctor` | Check tools, configuration, and launcher discovery |
+| `mise run update` | Install the pinned core tools and refresh launcher paths after a checkout update |
+| `mise run uninstall` | Remove the launcher symlink owned by this checkout |
+| `mise run test` | Run isolated launcher tests |
+| `mise run smoke` | Exercise Zellij and mise in a Linux pseudoterminal |
 
-See [tool choices](docs/tool-choices.md) for upstream references and installation decisions.
+Run repository tasks from the Pawlette checkout. Repeat `mise run extras` or `mise run codex` to refresh optional tools. The Linux smoke test uses `setsid` and procfs. Set `IDE_SMOKE_EXTRAS=1` to include the SQLite and loopback HTTP checks.
