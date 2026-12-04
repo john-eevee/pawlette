@@ -18,6 +18,8 @@ Pawlette starts Neovim with `NVIM_APPNAME=pawlette/nvim`, so it uses the profile
 
 ### Neovim
 
+The status line shows `[+]` when the current buffer has unsaved changes.
+
 Run `mise run parsers` after setup. This installs the TypeScript, TSX, JavaScript, Rust, TOML, Dart, and YAML parsers for the Pawlette profile. Parser installation needs a C compiler and network access.
 
 | Keys | Action |
@@ -33,7 +35,7 @@ Run `mise run parsers` after setup. This installs the TypeScript, TSX, JavaScrip
 | Space, l | Show language actions |
 | g, d | Go to definition when a language server is attached |
 
-Run `mise run extras` to install Yazi. The Neovim shortcut opens a floating browser at the current file. If Neovim asks you to acknowledge plugin installation messages on the first launch, press Enter to continue. Press Enter on a file to open it in the same Neovim session.
+Setup installs Yazi along with the other bundled applications. The Neovim shortcut opens a floating browser at the current file. If Neovim asks you to acknowledge plugin installation messages on the first launch, press Enter to continue. Press Enter on a file to open it in the same Neovim session.
 
 Neovim uses vtsls for TypeScript and JavaScript. It prefers the workspace TypeScript SDK when available and includes a fallback. For Rust, install the component in the project’s active toolchain with `rustup component add rust-analyzer`. Neovim starts Dart analysis with `mise x -C <Dart project root> -- dart language-server --protocol=lsp`. Mise resolves the Flutter or Dart SDK from that directory’s configuration, even when Neovim is open at a monorepo root. Keep running Flutter tenant and flavor tasks from Pawlette’s mise picker.
 
@@ -47,4 +49,8 @@ The project registry and resolved tool paths live in `${XDG_STATE_HOME:-$HOME/.l
 
 Panes start in the project root using `mise exec`. The shell keeps its normal startup files. Use mise activation in those files if you want automatic toolchain changes as you `cd` within the shell. The IDE respects mise trust and never changes project trust settings. Use `mise exec -- <tool>` from this checkout to run a base tool independently, or `mise exec <tool>@<version> -- <tool>` from another directory.
 
-The bundled Strawberry Milk Zellij theme uses a dark plum background with pastel accents. To select a different theme, change the `theme` line in your Zellij config. Set `NO_COLOR=1` to skip the custom colors and heart cursor in the project picker.
+Pawlette uses Catppuccin Mocha for Zellij, Neovim, Lazygit, and the project and task pickers. Setup links Mocha themes for Yazi, Lazydocker, btop, and fish when their target files do not exist. Pawlette selects Mocha for sqlit, ATAC, Codex syntax highlighting, and fish shells it launches. Existing application configuration files are preserved. To select a different theme, change the `theme` line in your Zellij config. Set `NO_COLOR=1` to skip the custom colors and heart cursor in the project picker.
+
+For Ghostty, add `config-file = /path/to/terminal-ide/config/ghostty/mocha.conf` to its configuration, replacing any existing theme selection. Reload Ghostty to apply the theme.
+
+Setup links `config/mise/pawlette.toml` into mise’s global `conf.d` directory. It provides versions for the bundled applications outside the checkout. Your main global config and project configs take precedence. Activate mise or put its shims on your shell PATH. Setup keeps an existing file at the fragment path.

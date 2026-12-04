@@ -33,7 +33,7 @@ if args[:2] == ['action', 'list-panes']:
     print(os.environ.get("IDE_TEST_PANES", '[{"id": 7, "title": "IDE Git", "is_plugin": false}]'))
 """)
         self.stub("fzf", "import sys\nif '--version' in sys.argv: print('test version')\nelse: raise SystemExit(130)")
-        for name in ("nvim", "node", "vtsls", "tree-sitter", "lazygit", "rg", "fd", "zoxide", "btop"):
+        for name in ("nvim", "node", "vtsls", "tree-sitter", "lazygit", "rg", "fd", "zoxide", "btop", "yazi", "atac", "sqlit", "lazydocker"):
             self.stub(name, "print('test version')")
         self.stub("mise", """
 import json, os, sys
@@ -142,6 +142,14 @@ print(rows[1], end='')
         self.invoke("app", "git")
         self.assertEqual(self.calls()[-1][3:], ["action", "focus-pane-id", "terminal_7"])
 
+    def test_application_picker_opens_tab(self):
+        self.env["ZELLIJ_SESSION_NAME"] = "ide-example"
+        self.env["IDE_TEST_PANES"] = "[]"
+        self.stub("fzf", "import sys\nprint(sys.stdin.readline(), end='')")
+        self.invoke("apps")
+        self.assertIn("new-tab", self.calls()[-1])
+        self.assertIn("IDE Git", " ".join(self.calls()[-1]))
+
     def test_task_runs_focus_rerun_and_cancel(self):
         self.env["ZELLIJ_SESSION_NAME"] = "ide-example"
         self.env["IDE_TEST_PANES"] = json.dumps([
@@ -178,7 +186,8 @@ print(rows[int(index)], end='')
         self.invoke(self.project)
         self.env["ZELLIJ_SESSION_NAME"] = self.session()
         self.invoke("_application", "codex")
-        self.assertEqual(self.calls()[-1], [str(self.project), "exec", "--", "codex"])
+        self.assertEqual(self.calls()[-1], [str(self.project), "exec", "--", "codex",
+                                            "-c", 'tui.theme="catppuccin-mocha"'])
 
     def test_task_picker_selects_qualified_monorepo_task(self):
         name = "//tenants/demo:app:development"
@@ -226,6 +235,23 @@ print(rows[int(index)], end='')
             target = self.home / "config/pawlette" / relative
             self.assertTrue(target.is_symlink(), target)
             self.assertEqual(target.resolve(), ROOT / "config" / relative)
+
+    def test_setup_installs_apps_and_links_global_mise_config(self):
+        self.invoke(executable="bin/setup")
+        manifest = json.loads((self.home / "state/pawlette/tools.json").read_text())
+        for name in ("yazi", "atac", "sqlit", "lazydocker"):
+            self.assertIn(name, manifest)
+        fragment = self.home / "config/mise/conf.d/pawlette.toml"
+        self.assertTrue(fragment.is_symlink())
+        self.assertEqual(fragment.resolve(), ROOT / "config/mise/pawlette.toml")
+
+    def test_setup_preserves_existing_global_mise_fragment(self):
+        fragment = self.home / "config/mise/conf.d/pawlette.toml"
+        fragment.parent.mkdir(parents=True)
+        fragment.write_text('[tools]\nfzf = "existing"\n')
+        self.invoke(executable="bin/setup")
+        self.assertEqual(fragment.read_text(), '[tools]\nfzf = "existing"\n')
+        self.assertFalse(fragment.is_symlink())
 
     def test_setup_preserves_existing_zellij_override(self):
         override = self.home / "config/pawlette/zellij/config.kdl"

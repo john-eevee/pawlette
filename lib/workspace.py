@@ -90,7 +90,7 @@ def pane(title, args, *, mode="float", hold=False):
            *placement[mode], *options, "--", str(LAUNCHER), *args, capture=True)
 
 
-def open_app(name):
+def open_app(name, *, mode="float"):
     if not inside():
         raise IDEError("Open a project workspace first.")
     title = f"IDE {LABELS[name]}"
@@ -103,4 +103,15 @@ def open_app(name):
                         hide_floats()
                     action("focus-pane-id", f"terminal_{existing['id']}")
                     return
-        pane(title, ["_application", name])
+        if mode == "tab":
+            layout = (
+                'layout { pane name=' + json.dumps(title) +
+                ' command=' + json.dumps(str(LAUNCHER)) +
+                ' { args "_application" ' + json.dumps(name) + '; close_on_exit true; }; '
+                'pane size=1 borderless=true { plugin location="tab-bar"; }; '
+                'pane size=1 borderless=true { plugin location="compact-bar"; }; }'
+            )
+            action("new-tab", "--name", LABELS[name], "--cwd", str(project_root()),
+                   "--layout-string", layout, capture=True)
+        else:
+            pane(title, ["_application", name], mode=mode)

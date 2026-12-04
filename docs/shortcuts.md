@@ -20,7 +20,7 @@ Press **Ctrl+B**, release it, then press the next key. Ordinary shortcuts go to 
 | d | Detach from the session |
 | ? | Show shortcut help |
 
-Zellij shows its next keys in a corner when you press Ctrl+B or enter a mode. The compact bar starts hidden. If an older tab has no compact bar, the corner hints cannot appear there. From its shell, run `zellij action new-tab --layout compact` to open a tab with corner hints. Press Ctrl+B, then ? for the full Pawlette list, or run `ide keys` from a shell.
+The tab bar shows open tabs. Zellij shows its next keys in a corner when you press Ctrl+B or enter a mode. Press Ctrl+B, then ? for the full Pawlette list, or run `ide keys` from a shell.
 
 ## Zellij modes
 
@@ -36,3 +36,5 @@ Press Ctrl+B, then the mode key below, then an action. Press Esc to leave the mo
 | s or [ | s searches the pane output, e opens scrollback in an editor |
 
 In scrollback search, press Enter to accept the query, n or p to jump between matches, and Ctrl+C to return to live output.
+
+Press **Ctrl+B**, then **a** to pick an application and open it in a new tab. Existing application panes are focused. Terminals open a new tab. You can also run `ide apps` inside a workspace.

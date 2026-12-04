@@ -55,11 +55,14 @@ def setup():
     if args not in profiles:
         raise RuntimeError("Usage: setup [--extras | --codex]")
     tools = profiles[args]
+    groups = (CORE, EXTRAS) if not args else (tools,)
+    for group in groups:
+        install = [mise, "install", *(f"{backend}@{version}" for backend, version in group.values())]
+        if group is EXTRAS:
+            install = [mise, "exec", "uv@0.13.10", "--", *install]
+        call(install, cwd=ROOT)
+    tools = {name: spec for group in groups for name, spec in group.items()}
     specs = {name: f"{backend}@{version}" for name, (backend, version) in tools.items()}
-    install = [mise, "install", *specs.values()]
-    if tools is EXTRAS:
-        install = [mise, "exec", "uv@0.13.10", "--", *install]
-    call(install, cwd=ROOT)
     resolved = read_json(MANIFEST, {})
     for name, spec in specs.items():
         output = call([mise, "which", name, "--tool", spec], cwd=ROOT, capture=True, check=False)
@@ -73,6 +76,39 @@ def setup():
     resolved["mise"] = str(Path(mise).absolute())
     atomic_write(MANIFEST, json.dumps(resolved, indent=2) + "\n")
     link_configuration()
+    xdg = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    themes = {
+        "lazydocker/config.yml": "lazydocker/config.yml",
+        "btop/btop.conf": "btop/btop.conf",
+        "btop/themes/catppuccin_mocha.theme": "btop/catppuccin_mocha.theme",
+        "fish/themes/catppuccin-mocha.theme": "fish/catppuccin-mocha.theme",
+    }
+    for target_name, source_name in themes.items():
+        target = xdg / target_name
+        source = ROOT / "config" / source_name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            target.symlink_to(source)
+        except FileExistsError:
+            if target.resolve() != source:
+                print(f"Keeping existing configuration at {target}")
+    if not args:
+        mise_config = Path(os.environ.get("MISE_CONFIG_DIR") or xdg / "mise").expanduser()
+        fragment = mise_config / "conf.d/pawlette.toml"
+        fragment.parent.mkdir(parents=True, exist_ok=True)
+        source = ROOT / "config/mise/pawlette.toml"
+        try:
+            fragment.symlink_to(source)
+        except FileExistsError:
+            if fragment.resolve() != source:
+                print(f"Keeping existing mise configuration at {fragment}")
+    yazi_config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "yazi"
+    yazi_config.mkdir(parents=True, exist_ok=True)
+    try:
+        (yazi_config / "theme.toml").symlink_to(ROOT / "config/yazi/theme.toml")
+    except FileExistsError:
+        if (yazi_config / "theme.toml").resolve() != ROOT / "config/yazi/theme.toml":
+            print(f"Keeping existing Yazi theme at {yazi_config / 'theme.toml'}")
     directory = Path(os.environ.get("IDE_BIN_DIR") or Path.home() / ".local/bin").expanduser()
     directory.mkdir(parents=True, exist_ok=True)
     target = directory / "ide"

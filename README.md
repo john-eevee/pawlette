@@ -17,11 +17,11 @@ ide ~/projects/my-project
 
 If mise asks you to trust the checkout, review `mise.toml`, then run `mise trust` here and retry. Setup links `ide` into `~/.local/bin` by default. If your shell can’t find it, add that directory to `PATH`. To choose another directory, run setup with `IDE_BIN_DIR=/absolute/path`. Keep the checkout at a stable path because the launcher and configuration link back to it.
 
-The base install includes Zellij, Neovim, Lazygit, fzf, ripgrep, fd, zoxide, and btop. Add optional panes from the Pawlette checkout.
+Setup installs Zellij, Neovim, Lazygit, fzf, ripgrep, fd, zoxide, btop, sqlit, ATAC, Yazi and Lazydocker. It links a global mise configuration fragment so these commands can be used outside Pawlette. Your global and project mise configuration takes precedence. Ensure mise is activated in your shell or its shims are on PATH.
 
 | Install | Opens |
 | --- | --- |
-| `mise run extras` | sqlit, ATAC, Yazi, and Lazydocker with Ctrl+B → 3 through 6 |
+| `mise run extras` | Refresh sqlit, ATAC, Yazi, and Lazydocker |
 | `mise run codex` | The pinned Codex CLI with Ctrl+B → 7, using your account and approval settings. Pawlette can also use an existing CLI. |
 
 Docker is only needed for the Lazydocker pane. For Codex authentication, run `codex login` in a shell.

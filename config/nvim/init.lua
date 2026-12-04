@@ -2,11 +2,15 @@ vim.g.mapleader = " "
 vim.opt.number = true
 vim.opt.signcolumn = "yes"
 vim.opt.laststatus = 3
+vim.opt.statusline = "%f %m%r%= %l,%c %P"
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
 vim.opt.autocomplete = true
 
+vim.opt.termguicolors = true
+
 vim.pack.add({
+    { src = "https://github.com/catppuccin/nvim", name = "catppuccin", version = "cb5665990a797b102715188e73c44c3931b3b42e" },
     { src = "https://github.com/nvim-mini/mini.pick", version = "da1e0a2ffc88e25a69261624668f11b48268146b" },
     { src = "https://github.com/nvim-mini/mini.extra", version = "4384356a18a230de6f4c930a8fc720085c3fa0df" },
     { src = "https://github.com/folke/which-key.nvim", version = "3aab2147e74890957785941f0c1ad87d0a44c15a" },
@@ -14,6 +18,8 @@ vim.pack.add({
     { src = "https://github.com/neovim/nvim-lspconfig", version = "06aa01dd2fbc5ae0b0da17789c04d1a2c793e731" },
     { src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "d3b72927d068ca6d30a7e2abf2eea660a14414a9" },
 }, { confirm = false })
+
+vim.cmd.colorscheme("catppuccin-mocha")
 
 local pick = require("mini.pick")
 pick.setup()

@@ -12,8 +12,8 @@ def display(text):
 
 
 PICKER_COLORS = (
-    "bg:#211b2c,bg+:#3d3049,fg:#f4eaf8,fg+:#fff5ff,"
-    "prompt:#f6b8d4,pointer:#f6b8d4,hl:#cdb7ff,hl+:#e4cdff,info:#bcaacc"
+    "bg:#1e1e2e,bg+:#313244,fg:#cdd6f4,fg+:#cdd6f4,"
+    "prompt:#f5c2e7,pointer:#f5c2e7,hl:#cba6f7,hl+:#f5c2e7,info:#a6adc8"
 )
 
 

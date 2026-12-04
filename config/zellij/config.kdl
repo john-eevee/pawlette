@@ -1,22 +1,22 @@
-theme "strawberry-milk"
+theme "catppuccin-mocha"
 themes {
-    strawberry-milk {
-        fg 244 234 248
-        bg 33 27 44
-        black 26 20 35
-        red 245 151 174
-        green 174 225 199
-        yellow 249 220 165
-        blue 174 201 248
-        magenta 246 184 212
-        cyan 179 226 231
-        white 255 245 255
-        orange 248 187 167
+    catppuccin-mocha {
+        bg "#585b70"
+        fg "#cdd6f4"
+        red "#f38ba8"
+        green "#a6e3a1"
+        blue "#89b4fa"
+        yellow "#f9e2af"
+        magenta "#f5c2e7"
+        orange "#fab387"
+        cyan "#89dceb"
+        black "#181825"
+        white "#cdd6f4"
     }
 }
 
 pane_frames false
-bars_hidden_on_start "all"
+bars_hidden_on_start "compact-bar"
 hidden_bars_notification false
 mode_hints_when_bars_hidden true
 layout_dir @LAYOUT_DIR@
@@ -49,6 +49,7 @@ keybinds clear-defaults=true {
         bind "6" { SwitchToMode "Locked"; Run @IDE@ "_shortcut" "app" "containers" { floating true; close_on_exit true; }; }
         bind "7" { SwitchToMode "Locked"; Run @IDE@ "_shortcut" "app" "codex" { floating true; close_on_exit true; }; }
         bind "Shift p" { SwitchToMode "Locked"; Run @IDE@ "_shortcut" "runs" { name "IDE Task Runs"; floating true; width "90%"; close_on_exit true; }; }
+        bind "a" { SwitchToMode "Locked"; Run @IDE@ "_shortcut" "apps" { floating true; close_on_exit true; }; }
         bind "p" { SwitchToMode "Locked"; Run @IDE@ "_shortcut" "tasks" { floating true; close_on_exit true; }; }
         bind "o" { SwitchToMode "Locked"; Run @IDE@ "_shortcut" { floating true; close_on_exit true; }; }
         bind "t" { SwitchToMode "Locked"; Run @IDE@ "_shortcut" "app" "terminal" { floating true; close_on_exit true; }; }

@@ -23,6 +23,7 @@ Press Ctrl+B, then one of these keys.
 1 Editor       2 Git          3 Database      4 HTTP
 5 Files        6 Containers   7 Codex
 p Tasks        P Task runs    o Projects      t Floating shell
+a Applications
 b Build        r Run          ? This help     d Detach
 
 Zellij modes after Ctrl+B
@@ -86,6 +87,8 @@ def application(name, args=(), *, pane_command=None):
     shell = os.environ.get("SHELL") or "/bin/sh"
     if name == "terminal":
         command = [shell, "-i"]
+        if Path(shell).name == "fish":
+            command += ["--init-command", "fish_config theme choose catppuccin-mocha"]
     elif name == "editor":
         command = [*editor, *args]
     else:
@@ -96,6 +99,16 @@ def application(name, args=(), *, pane_command=None):
         yazi = tool_path("yazi")
         if yazi:
             env["PAWLETTE_YAZI_BIN_DIR"] = str(Path(yazi).parent)
+    if name == "git" and Path(command[0]).name == "lazygit":
+        user_config = Path(env.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "lazygit/config.yml"
+        configs = env.get("LG_CONFIG_FILE") or (str(user_config) if user_config.is_file() else "")
+        env["LG_CONFIG_FILE"] = ",".join(filter(None, [configs, str(ROOT / "config/lazygit/mocha.yml")]))
+    if name == "http" and Path(command[0]).name == "atac":
+        env["ATAC_THEME"] = str(ROOT / "config/atac/mocha.toml")
+    if name == "database" and Path(command[0]).name == "sqlit":
+        command += ["--theme", "catppuccin-mocha"]
+    if name == "codex" and Path(command[0]).name == "codex":
+        command[1:1] = ["-c", 'tui.theme="catppuccin-mocha"']
     if name == "files":
         env["EDITOR"] = env["VISUAL"] = "ide edit"
         env["PATH"] = str(ROOT / "bin") + os.pathsep + env["PATH"]
@@ -201,6 +214,15 @@ def main(args, *, shortcut=False):
             input("Press Enter to close.")
     elif name == "app" and len(rest) == 1 and rest[0] in (*APPLICATIONS, "editor", "terminal"):
         open_app(rest[0])
+    elif name == "apps" and not rest:
+        if not inside():
+            raise IDEError("Open a project workspace first.")
+        applications = [("git", "Git"), ("database", "Database"), ("http", "HTTP"),
+                        ("files", "Files"), ("containers", "Containers"),
+                        ("codex", "Codex"), ("terminal", "Terminal")]
+        selected = pick([label for _, label in applications], "✿ Application > ", pastel=True)
+        if selected is not None:
+            open_app(applications[selected][0], mode="tab")
     elif name == "runs" and not rest:
         task_runs(interactive=shortcut and sys.stdin.isatty())
     elif name == "edit":

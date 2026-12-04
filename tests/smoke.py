@@ -86,6 +86,13 @@ def main():
         check_editor.write_text("""
 local root = vim.uv.cwd() .. "/nested Dart project"
 local ok, err = pcall(function()
+    vim.bo.modified = false
+    assert(not vim.api.nvim_eval_statusline(vim.o.statusline, {}).str:find("%[%+%]"),
+           "Clean file must not show the modified indicator")
+    vim.bo.modified = true
+    assert(vim.api.nvim_eval_statusline(vim.o.statusline, {}).str:find("%[%+%]"),
+           "Modified file must show [+] in the status line")
+    vim.bo.modified = false
     assert(vim.lsp.is_enabled("dartls"), "Dart LSP should be enabled when mise is available")
     local original = vim.lsp.rpc.start
     local started
@@ -203,6 +210,7 @@ run = "echo active-task-output; sleep 45"
             first = registry()[str(project)]["workspace"]
             wait_for(lambda: pane_title(first, "IDE Editor"), "editor")
             editor = pane_title(first, "IDE Editor")
+            wait_for(lambda: b"Editor" in output, "visible tab bar")
             def editor_screen():
                 return cli("--session", first, "action", "dump-screen", "-p", str(editor["id"])).stdout
 
@@ -242,6 +250,15 @@ run = "echo active-task-output; sleep 45"
                 send(b"j\r")
                 wait_for(lambda: "Opened from Yazi in the same Neovim pane" in editor_screen(),
                          "Yazi opens the selected file in the existing Neovim pane")
+            start = len(output)
+            send(b"\x02a")
+            wait_for(lambda: b"Application >" in output[start:], "application picker")
+            send(b"Git\r")
+            git_tab = wait_for(lambda: pane_title(first, "IDE Git"), "Git tab")
+            assert git_tab["tab_position"] != editor["tab_position"]
+            wait_for(lambda: b"Git" in output[start:], "Git listed in tab bar")
+            send(b"\x021")
+            wait_for(lambda: pane_title(first, "IDE Editor")["is_focused"], "editor after Git tab")
             send(b"\x022")
             git = wait_for(lambda: pane_title(first, "IDE Git"), "Lazygit shortcut")
             send(b"\x022")
